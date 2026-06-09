@@ -5,6 +5,7 @@ import { useStore } from "@/stores/store";
 import { useToast } from "@/components/ui/Toast";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import { importDocumentFile } from "@/lib/import";
+import { getExportFilename, renderHtmlDocument } from "@/lib/export";
 import {
   Menu,
   Eye,
@@ -20,12 +21,13 @@ import {
   HelpCircle,
 } from "lucide-react";
 
-type ExportFormat = "markdown" | "html" | "pdf";
-
-function getDownloadFilename(response: Response, fallback: string): string {
-  const contentDisposition = response.headers.get("Content-Disposition");
-  const match = contentDisposition?.match(/filename="?([^"]+)"?/i);
-  return match?.[1] || fallback;
+function triggerDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export function Navbar() {
@@ -46,20 +48,15 @@ export function Navbar() {
   const importInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
-  // Close dropdown on Escape key or click outside
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && exportOpen) {
-        setExportOpen(false);
-      }
+      if (e.key === "Escape" && exportOpen) setExportOpen(false);
     };
-
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setExportOpen(false);
       }
     };
-
     document.addEventListener("keydown", handleKeyDown);
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
@@ -68,55 +65,59 @@ export function Navbar() {
     };
   }, [exportOpen]);
 
-  const handleExport = useCallback(async (
-    format: ExportFormat,
-    options?: { styled?: boolean }
-  ) => {
+  const handleMarkdownExport = useCallback(() => {
     if (!currentDocument) return;
     setExportOpen(false);
+    const blob = new Blob([currentDocument.body], { type: "text/markdown;charset=utf-8" });
+    triggerDownload(blob, getExportFilename(currentDocument.title, "md"));
+    notify("Exported as Markdown");
+  }, [currentDocument, notify]);
 
-    const formatLabel = format === "html" && options?.styled
-      ? "styled HTML"
-      : format.toUpperCase();
-
+  const handleHtmlExport = useCallback(async (styled: boolean) => {
+    if (!currentDocument) return;
+    setExportOpen(false);
+    notify(styled ? "Preparing Styled HTML..." : "Preparing HTML...");
     try {
-      notify(`Preparing ${formatLabel}...`);
-
-      const response = await fetch(`/api/export/${format}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          markdown: currentDocument.body,
-          title: currentDocument.title,
-          styled: options?.styled,
-        }),
-      });
-
-      if (!response.ok) throw new Error("Export failed");
-
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = getDownloadFilename(
-        response,
-        `${currentDocument.title}.${format === "markdown" ? "md" : format}`
-      );
-      a.click();
-      URL.revokeObjectURL(url);
-
-      notify(
-        format === "html" && options?.styled === true
-          ? "Exported as styled HTML"
-          : `Exported as ${format.toUpperCase()}`
-      );
-    } catch (error) {
-      if (error instanceof TypeError) {
-        notify(`${formatLabel} export failed — check your connection`);
-      } else {
-        notify(`${formatLabel} export failed — please try again`);
-      }
+      const { renderMarkdown } = await import("@/lib/markdown");
+      const html = await renderMarkdown(currentDocument.body);
+      const fullHtml = renderHtmlDocument({ title: currentDocument.title, html, styled });
+      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+      triggerDownload(blob, getExportFilename(currentDocument.title, "html"));
+      notify(styled ? "Exported as Styled HTML" : "Exported as HTML");
+    } catch {
+      notify("HTML export failed — please try again");
     }
+  }, [currentDocument, notify]);
+
+  const handlePdfExport = useCallback(async () => {
+    if (!currentDocument) return;
+    setExportOpen(false);
+    notify("Opening print dialog...");
+    try {
+      const { renderMarkdown } = await import("@/lib/markdown");
+      const html = await renderMarkdown(currentDocument.body);
+      const fullHtml = renderHtmlDocument({ title: currentDocument.title, html, styled: true });
+      const printHtml = fullHtml.replace(
+        "</body>",
+        `<script>window.addEventListener('load',function(){window.print();});<\/script></body>`
+      );
+      const blob = new Blob([printHtml], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, "_blank");
+      if (!win) notify("Allow popups to export as PDF");
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch {
+      notify("PDF export failed — please try again");
+    }
+  }, [currentDocument, notify]);
+
+  const handleJsonExport = useCallback(() => {
+    if (!currentDocument) return;
+    setExportOpen(false);
+    const data = { title: currentDocument.title, content: currentDocument.body };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    triggerDownload(blob, getExportFilename(currentDocument.title, "json"));
+    notify("Exported as JSON");
   }, [currentDocument, notify]);
 
   const handleImportSelection = useCallback(async (
@@ -124,21 +125,13 @@ export function Navbar() {
   ) => {
     const file = event.target.files?.[0];
     event.target.value = "";
-
-    if (!file) {
-      return;
-    }
-
+    if (!file) return;
     try {
       const imported = await importDocumentFile(file);
       createImportedDocument(file.name, imported.body);
       notify(`Imported "${file.name}"`);
     } catch (error) {
-      notify(
-        error instanceof Error
-          ? error.message
-          : "Failed to import file"
-      );
+      notify(error instanceof Error ? error.message : "Failed to import file");
     }
   }, [createImportedDocument, notify]);
 
@@ -147,17 +140,9 @@ export function Navbar() {
   ) => {
     const file = event.target.files?.[0];
     event.target.value = "";
-
-    if (!file) {
-      return;
-    }
-
+    if (!file) return;
     const result = await upload(file);
-    if (!result) {
-      return;
-    }
-
-    insertMarkdownAtCursor(`\n${result.markdown}\n`);
+    if (result) insertMarkdownAtCursor(`\n${result.markdown}\n`);
   }, [upload, insertMarkdownAtCursor]);
 
   return (
@@ -173,7 +158,7 @@ export function Navbar() {
           <Menu size={24} />
         </button>
         <span className="text-plum font-bold text-xl tracking-wide hidden sm:block">
-          DILLINGER
+          MARKDOWN
         </span>
       </div>
 
@@ -225,7 +210,7 @@ export function Navbar() {
             >
               <button
                 role="menuitem"
-                onClick={() => handleExport("markdown")}
+                onClick={handleMarkdownExport}
                 className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
                            flex items-center gap-2 text-sm
                            focus-visible:outline-none focus-visible:bg-bg-highlight"
@@ -235,7 +220,7 @@ export function Navbar() {
               </button>
               <button
                 role="menuitem"
-                onClick={() => handleExport("html", { styled: false })}
+                onClick={() => handleHtmlExport(false)}
                 className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
                            flex items-center gap-2 text-sm
                            focus-visible:outline-none focus-visible:bg-bg-highlight"
@@ -245,7 +230,7 @@ export function Navbar() {
               </button>
               <button
                 role="menuitem"
-                onClick={() => handleExport("html", { styled: true })}
+                onClick={() => handleHtmlExport(true)}
                 className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
                            flex items-center gap-2 text-sm
                            focus-visible:outline-none focus-visible:bg-bg-highlight"
@@ -255,7 +240,7 @@ export function Navbar() {
               </button>
               <button
                 role="menuitem"
-                onClick={() => handleExport("pdf")}
+                onClick={handlePdfExport}
                 className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
                            flex items-center gap-2 text-sm
                            focus-visible:outline-none focus-visible:bg-bg-highlight"
@@ -263,11 +248,20 @@ export function Navbar() {
                 <FileType size={16} />
                 PDF
               </button>
+              <button
+                role="menuitem"
+                onClick={handleJsonExport}
+                className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
+                           flex items-center gap-2 text-sm
+                           focus-visible:outline-none focus-visible:bg-bg-highlight"
+              >
+                <FileText size={16} />
+                JSON
+              </button>
             </div>
           )}
         </div>
 
-        {/* Preview toggle */}
         <button
           onClick={togglePreview}
           aria-label={previewVisible ? "Hide preview" : "Show preview"}
@@ -279,7 +273,6 @@ export function Navbar() {
           {previewVisible ? <Eye size={20} /> : <EyeOff size={20} />}
         </button>
 
-        {/* Zen mode */}
         <button
           onClick={() => setZenMode(true)}
           aria-label="Enter zen mode"
@@ -290,7 +283,6 @@ export function Navbar() {
           <Maximize2 size={20} />
         </button>
 
-        {/* Settings */}
         <button
           onClick={toggleSettings}
           aria-label="Open settings"
@@ -315,7 +307,7 @@ export function Navbar() {
       <input
         ref={importInputRef}
         type="file"
-        accept=".md,.markdown,.txt,.html,.htm,text/plain,text/markdown,text/html"
+        accept=".md,.markdown,.txt,.html,.htm,.pdf,.json,text/plain,text/markdown,text/html,application/pdf,application/json"
         data-testid="document-import-input"
         className="hidden"
         onChange={handleImportSelection}

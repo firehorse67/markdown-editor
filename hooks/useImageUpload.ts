@@ -3,6 +3,9 @@
 import { useState, useCallback } from "react";
 import { useToast } from "@/components/ui/Toast";
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"];
+
 interface UploadResult {
   url: string;
   markdown: string;
@@ -17,27 +20,33 @@ export function useImageUpload() {
 
   const upload = useCallback(
     async (file: File): Promise<UploadResult | null> => {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        notify("Invalid file type. Supported: JPEG, PNG, GIF, WebP, SVG");
+        return null;
+      }
+
+      if (file.size > MAX_FILE_SIZE) {
+        notify("File too large. Maximum size is 5MB");
+        return null;
+      }
+
       setIsUploading(true);
-
       try {
-        const formData = new FormData();
-        formData.append("image", file);
-
-        const response = await fetch("/api/upload/image", {
-          method: "POST",
-          body: formData,
-        });
-
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.error || "Upload failed");
+        const arrayBuffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(arrayBuffer);
+        let binary = "";
+        for (let i = 0; i < bytes.byteLength; i++) {
+          binary += String.fromCharCode(bytes[i]);
         }
+        const base64 = window.btoa(binary);
+        const dataUrl = `data:${file.type};base64,${base64}`;
+        const altText = file.name.replace(/\.[^/.]+$/, "");
+        const markdown = `![${altText}](${dataUrl})`;
 
-        const result = await response.json();
-        notify(`Uploaded "${file.name}"`);
-        return result;
+        notify(`Inserted "${file.name}"`);
+        return { url: dataUrl, markdown, filename: file.name, size: file.size, type: file.type };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Failed to upload image";
+        const message = error instanceof Error ? error.message : "Failed to process image";
         notify(message);
         return null;
       } finally {

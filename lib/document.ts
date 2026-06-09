@@ -14,7 +14,7 @@ export function isHtmlFilename(filename: string): boolean {
 }
 
 export function stripKnownExtension(filename: string): string {
-  return filename.replace(/\.(md|markdown|txt|html|htm)$/i, "");
+  return filename.replace(/\.(md|markdown|txt|html|htm|json)$/i, "");
 }
 
 export function sanitizeDownloadFilename(filename: string): string {
