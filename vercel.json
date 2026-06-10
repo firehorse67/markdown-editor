@@ -1,9 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs",
-  "functions": {
-    "app/api/export/pdf/route.ts": {
-      "includeFiles": "node_modules/@sparticuz/chromium/bin/**/*"
-    }
-  }
-}
