@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useStore } from "@/stores/store";
 import { Edit2, Check } from "lucide-react";
 import { DEFAULT_DOCUMENT_TITLE } from "@/lib/document";
@@ -11,11 +11,7 @@ export function DocumentTitle() {
   const isDirty = useStore((state) => state.isDirty);
 
   const [isEditing, setIsEditing] = useState(false);
-  const [title, setTitle] = useState("");
-
-  useEffect(() => {
-    setTitle(currentDocument?.title || "");
-  }, [currentDocument?.title]);
+  const [title, setTitle] = useState(currentDocument?.title || "");
 
   const inputRef = useCallback((node: HTMLInputElement | null) => {
     if (node) {
@@ -82,7 +78,10 @@ export function DocumentTitle() {
             {isDirty ? "Unsaved" : "Saved"}
           </span>
           <button
-            onClick={() => setIsEditing(true)}
+            onClick={() => {
+              setTitle(currentDocument.title || "");
+              setIsEditing(true);
+            }}
             aria-label="Edit title"
             title="Rename document"
             className="text-text-muted hover:text-plum transition-colors rounded

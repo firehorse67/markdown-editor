@@ -3,13 +3,6 @@ export interface Document {
   title: string;
   body: string;
   createdAt: string;
-  github?: {
-    sha: string;
-    path: string;
-    repo: string;
-    owner: string;
-    branch: string;
-  };
 }
 
 export interface UserSettings {
@@ -18,9 +11,8 @@ export interface UserSettings {
   enableCharactersCount: boolean;
   enableScrollSync: boolean;
   tabSize: number;
-  keybindings: "default" | "vim" | "emacs";
+  keybindings: "default" | "vim";
   enableNightMode: boolean;
-  enableGitHubComment: boolean;
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -31,10 +23,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
   tabSize: 4,
   keybindings: "default",
   enableNightMode: false,
-  enableGitHubComment: true,
 };
 
-export const DEFAULT_DOCUMENT_BODY = `# Welcome to Dillinger
+export const DEFAULT_DOCUMENT_BODY = `# Welcome to Markdown
 
 A clean, distraction-free markdown editor. Type on the left, see the rendered output on the right.
 
@@ -48,43 +39,43 @@ Markdown makes it easy to format text. You can write in **bold**, *italic*, or ~
 
 Unordered lists use dashes, asterisks, or plus signs:
 
-- Import files from GitHub, Dropbox, or Google Drive
-- Export to Markdown, HTML, or PDF
+- Import \`.md\`, \`.txt\`, \`.html\`, \`.pdf\`, and \`.json\` files
+- Export to Markdown, HTML, PDF, or JSON
 - Drag and drop files directly into the editor
 
 Ordered lists are numbered automatically:
 
 1. Write your markdown
 2. Preview the rendered output
-3. Export or save to the cloud
+3. Export the finished document
 
 Nested lists work too:
 
-- Cloud integrations
-  - GitHub repositories
-  - Dropbox folders
-  - Google Drive files
-  - OneDrive and Bitbucket
 - Local features
   - Auto-save to browser storage
   - Image paste from clipboard
+  - Drag-and-drop image and file import
+- Export formats
+  - Markdown, HTML, and Styled HTML
+  - PDF via the browser print dialog
+  - JSON (\`{ title, content }\`)
 
 ## Task Lists
 
 - [x] Set up the editor
 - [x] Write some markdown
-- [ ] Connect a cloud service
+- [x] Import or drop a file
 - [ ] Export the finished document
 
 ## Links and Images
 
-Link to any page with [inline links](https://dillinger.io) or use [reference-style links][dillinger].
+Link to any page with [inline links](https://github.com/firehorse67/markdown) or use [reference-style links][repo].
 
 Images use a similar syntax:
 
 ![Placeholder](https://placehold.co/600x200/2B2F36/35D7BB?text=Your+Image+Here)
 
-[dillinger]: https://dillinger.io
+[repo]: https://github.com/firehorse67/markdown
 
 ## Blockquotes
 
@@ -130,12 +121,12 @@ Tables support alignment:
 |:--------|:------:|------:|
 | Markdown editing | Active | Monaco-powered |
 | Live preview | Active | Scroll-synced |
-| Cloud sync | Available | 5 providers |
-| PDF export | Available | Server-rendered |
+| Local auto-save | Active | Browser storage |
+| PDF export | Available | Via print dialog |
 
 ## Footnotes
 
-Dillinger supports extended markdown syntax including footnotes[^1] and definition lists.
+This editor supports extended markdown syntax including footnotes[^1] and definition lists.
 
 [^1]: Footnotes appear at the bottom of the rendered preview.
 

@@ -16,7 +16,6 @@ export function MarkdownPreview() {
   useEffect(() => {
     const body = currentDocument?.body;
     if (!body) {
-      setSanitizedHtml("");
       return;
     }
 
@@ -26,11 +25,20 @@ export function MarkdownPreview() {
       ([rawHtml, DOMPurify]) => {
         if (cancelled) return;
 
-        const clean = DOMPurify.default.sanitize(rawHtml, {
+        const purifier = DOMPurify.default;
+        purifier.addHook("afterSanitizeAttributes", (node) => {
+          if (node.tagName === "A" && node.getAttribute("target")) {
+            node.setAttribute("rel", "noopener noreferrer");
+          }
+        });
+
+        const clean = purifier.sanitize(rawHtml, {
           USE_PROFILES: { html: true, mathMl: true, svg: true },
           ADD_ATTR: ["target", "class", "data-line-start", "data-line-end"],
           FORBID_TAGS: ["script", "style"],
         });
+
+        purifier.removeHook("afterSanitizeAttributes");
         setSanitizedHtml(clean);
       }
     );
@@ -69,7 +77,7 @@ export function MarkdownPreview() {
     container.scrollTop = scrollHeight * editorScrollPercent;
   }, [editorScrollPercent, editorTopLine, sanitizedHtml, enableScrollSync]);
 
-  if (!sanitizedHtml && !currentDocument?.body) {
+  if (!currentDocument?.body) {
     return (
       <div
         id="preview"

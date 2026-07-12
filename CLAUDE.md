@@ -13,24 +13,31 @@
 | #1827 | 2:22 PM | 🔵 | Tailwind Configuration with Legacy Dillinger Design Tokens | ~463 |
 </claude-mem-context>
 
-# Dillinger Next.js - CLAUDE.md
+# Markdown Editor - CLAUDE.md
 
-> Cloud-enabled, mobile-ready, offline-storage-compatible Markdown editor built with Next.js 14.
+> Personal, fully static Markdown editor built with Next.js 14. A stripped-down fork of
+> [Dillinger](https://github.com/joemccann/dillinger) — see [README.md](README.md) for what
+> was removed. There is no server/backend: `next.config.mjs` sets `output: "export"`, so this
+> ships as a static site and there are no API routes.
 
 ## Quick Reference
 
 ```bash
-npm run dev      # Start dev server (http://localhost:3000)
-npm run build    # Production build
-npm run start    # Start production server
-npm run lint     # Run ESLint
+npm run dev       # Start dev server (http://localhost:3000)
+npm run build     # Production build -> static site in out/
+npm run start     # Serve the build locally
+npm run lint      # Run ESLint
+npm run typecheck # Run tsc --noEmit
 ```
+
+There is currently no automated test suite (no `tests/` directory, no `vitest.config.ts` or
+`playwright.config.ts`). Verify changes manually by running the dev server.
 
 ## Tech Stack
 
 | Category | Technology | Version |
 |----------|------------|---------|
-| Framework | Next.js (App Router) | 14.2.35 |
+| Framework | Next.js (App Router, static export) | 14.2.35 |
 | Language | TypeScript (strict) | 5.x |
 | UI | React | 18.x |
 | Styling | Tailwind CSS | 3.4.1 |
@@ -42,41 +49,31 @@ npm run lint     # Run ESLint
 ## Architecture Overview
 
 ```
-dillinger/
-├── app/                    # Next.js App Router
-│   ├── api/               # API route handlers
-│   │   ├── github/        # GitHub OAuth + file ops
-│   │   ├── dropbox/       # Dropbox integration
-│   │   ├── google-drive/  # Google Drive integration
-│   │   ├── onedrive/      # Microsoft OneDrive
-│   │   ├── bitbucket/     # Bitbucket integration
-│   │   ├── medium/        # Medium publishing
-│   │   └── export/        # PDF/HTML export
-│   ├── layout.tsx         # Root layout (providers)
-│   ├── page.tsx           # Main editor page
-│   ├── globals.css        # Global styles + Tailwind
-│   ├── error.tsx          # Error boundary
-│   └── not-found.tsx      # 404 page
+markdown/
+├── app/                     # Next.js App Router
+│   ├── layout.tsx           # Root layout (providers, fonts, metadata)
+│   ├── page.tsx             # Main editor page (dynamically loads EditorContainer)
+│   ├── globals.css          # Global styles + Tailwind
+│   ├── error.tsx            # Error boundary
+│   └── not-found.tsx        # 404 page
 ├── components/
-│   ├── editor/            # Monaco editor wrapper
-│   ├── preview/           # Markdown preview pane
-│   ├── navbar/            # Top navigation
-│   ├── sidebar/           # Document list + integrations
-│   ├── modals/            # OAuth dialogs (GitHub, Dropbox, etc.)
-│   ├── providers/         # Context providers
-│   └── ui/                # Reusable primitives (Toast, Skeleton)
-├── hooks/                 # Custom React hooks
-│   ├── useGitHub.ts
-│   ├── useDropbox.ts
-│   ├── useGoogleDrive.ts
-│   ├── useOneDrive.ts
-│   ├── useBitbucket.ts
-│   └── useMedium.ts
+│   ├── editor/              # Monaco editor wrapper + document title bar
+│   ├── preview/              # Markdown preview pane (DOMPurify-sanitized)
+│   ├── navbar/                # Top navigation (import/export/zen/settings)
+│   ├── sidebar/                # Document list + create/save/delete
+│   ├── modals/                  # Settings and delete-confirm dialogs
+│   ├── providers/                # StoreProvider (hydration) + ToastProvider
+│   └── ui/                        # Reusable primitives (Toast, Skeleton, KeyboardShortcuts)
+├── hooks/
+│   └── useImageUpload.ts    # Client-side image -> base64 data URL, paste/drop handling
 ├── stores/
-│   └── store.ts           # Zustand store (documents, settings, UI)
-├── lib/                   # Utilities and helpers
-└── types/                 # TypeScript type definitions
+│   └── store.ts             # Zustand store (documents, settings, UI state, localStorage persistence)
+└── lib/                     # Pure utilities: markdown rendering, import/export, id generation
 ```
+
+Everything runs client-side. Documents live in `localStorage` (`files`, `currentDocument`,
+`profileV3` keys) via `stores/store.ts`'s `hydrate()`/`persist()`. There is no cloud sync and
+no accounts.
 
 ## Code Conventions
 
@@ -89,11 +86,11 @@ dillinger/
 
 ```typescript
 // Good
-import { useAppStore } from '@/stores/store'
-import { Document } from '@/types'
+import { useStore } from '@/stores/store'
+import { Document } from '@/lib/types'
 
 // Avoid
-import { useAppStore } from '../../../stores/store'
+import { useStore } from '../../../stores/store'
 ```
 
 ### Components
@@ -163,94 +160,39 @@ import { cn } from '@/lib/utils'
 
 ```typescript
 // Good - selective subscription
-const documents = useAppStore((state) => state.documents)
-const addDocument = useAppStore((state) => state.addDocument)
+const documents = useStore((state) => state.documents)
+const createDocument = useStore((state) => state.createDocument)
 
 // Avoid - subscribes to entire store
-const store = useAppStore()
+const store = useStore()
 ```
 
-- **Persistence**: Store auto-persists to localStorage with 2s debounce
-- **Hydration**: `StoreProvider` handles client-side hydration
-
-### API Routes
-
-- Use Next.js App Router route handlers (`route.ts`)
-- Add `export const dynamic = "force-dynamic"` for OAuth routes
-- Return `NextResponse.json()` with appropriate status codes
-- Access env vars directly via `process.env`
-
-```typescript
-// app/api/example/route.ts
-import { NextRequest, NextResponse } from 'next/server'
-
-export const dynamic = "force-dynamic"
-
-export async function GET(request: NextRequest) {
-  try {
-    const data = await fetchData()
-    return NextResponse.json({ data })
-  } catch (error) {
-    return NextResponse.json(
-      { error: 'Failed to fetch' },
-      { status: 500 }
-    )
-  }
-}
-```
+- **Persistence**: Store auto-persists to localStorage with a 2s debounce (see `handleChange`
+  in `components/editor/MonacoEditor.tsx`)
+- **Hydration**: `StoreProvider` calls `hydrate()` once on mount to read from localStorage;
+  it must fall back to defaults per-key on parse failure rather than aborting, since there is
+  no server fallback if a user's stored state is corrupted
 
 ### Custom Hooks
 
-- One hook per integration (useGitHub, useDropbox, etc.)
-- Hooks manage their own state and API calls
-- Use `useRef` for callbacks to avoid stale closures
-- Return loading/error states alongside data
-
-```typescript
-export function useGitHub() {
-  const [repos, setRepos] = useState<Repo[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const fetchRepos = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetch('/api/github/repos')
-      const data = await res.json()
-      setRepos(data)
-    } catch (e) {
-      setError('Failed to fetch repos')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  return { repos, loading, error, fetchRepos }
-}
-```
+- `hooks/useImageUpload.ts` is currently the only custom hook — it validates/encodes image
+  files as base64 data URLs (there is no image hosting; images are embedded inline in the
+  markdown) and wires up both explicit upload and clipboard-paste flows
 
 ## Security Guidelines
 
 ### XSS Prevention
-- **Always** sanitize user-generated HTML with DOMPurify before rendering
-- Markdown preview uses `dangerouslySetInnerHTML` only after DOMPurify sanitization
-
-```typescript
-import DOMPurify from 'dompurify'
-
-const sanitizedHtml = DOMPurify.sanitize(rawHtml)
-```
+- **Always** sanitize rendered markdown HTML with DOMPurify before using
+  `dangerouslySetInnerHTML` — see `components/preview/MarkdownPreview.tsx`
+- markdown-it runs with `html: true` (raw HTML in markdown is allowed), so DOMPurify is the
+  only thing standing between untrusted imported content and the DOM — don't loosen its config
+  without checking for tabnabbing (`target="_blank"` needs `rel="noopener noreferrer"`) and
+  script/style injection risk
 
 ### Environment Variables
-- Store secrets in `.env.local` (never commit)
-- Use `NEXT_PUBLIC_*` prefix only for client-accessible values
-- Reference `.env.local.example` for required variables
-
-### OAuth Security
-- All OAuth flows use server-side route handlers
-- Tokens should be stored in HTTP-only cookies (not localStorage)
-- Validate redirect URIs match expected patterns
+- There are currently no required environment variables — `lib/env.ts`'s `getAppUrl()` reads
+  `NEXT_PUBLIC_APP_URL` / `NEXT_PUBLIC_BASE_URL` with a localhost fallback, used only for
+  `metadataBase` in `app/layout.tsx`
 
 ## Performance Best Practices
 
@@ -281,106 +223,37 @@ import * as Icons from 'lucide-react'
 ### Modal Pattern
 ```typescript
 // Modals use Zustand for open/close state
-const isSettingsOpen = useAppStore((state) => state.isSettingsOpen)
-const toggleSettings = useAppStore((state) => state.toggleSettings)
+const settingsOpen = useStore((state) => state.settingsOpen)
+const toggleSettings = useStore((state) => state.toggleSettings)
 ```
 
 ### Toast Notifications
 ```typescript
-import { useToast } from '@/components/providers/ToastProvider'
+import { useToast } from '@/components/ui/Toast'
 
-const { showToast } = useToast()
-showToast('Document saved!', 'success')
+const { notify } = useToast()
+notify('Document saved')
 ```
 
 ### Keyboard Shortcuts
 - Cmd/Ctrl + Shift + Z: Toggle zen mode
 - Escape: Exit zen mode
-- Monaco keybindings: Vim/Emacs modes supported via settings
+- Monaco keybindings: Vim mode supported via settings (uses `monaco-vim`); Default is the
+  only other option
 
 ## Testing
 
-### Stack
-
-| Tool | Purpose |
-|------|---------|
-| Vitest | Unit + integration tests |
-| React Testing Library | Component rendering + interaction |
-| Playwright | E2E browser automation |
-| @vitest/coverage-v8 | Code coverage |
-
-### Running Tests
-
-```bash
-npm run test:unit          # Run unit/integration tests
-npm run test:watch         # Watch mode
-npm run test:e2e           # Build + run E2E (Playwright)
-npm run test:e2e:headed    # E2E in visible browser
-npm run test               # Unit + E2E
-npm run verify             # Lint + typecheck + unit + E2E
-npx vitest run --coverage  # Unit tests with coverage report
-```
-
-### Test Structure
-
-```
-tests/
-├── lib/                  # Pure utility unit tests
-│   ├── cache.test.ts
-│   ├── document.test.ts
-│   ├── export.test.ts
-│   ├── import.test.ts
-│   ├── markdown.test.ts
-│   └── utils.test.ts
-├── store/
-│   └── store.test.ts     # Zustand store actions + persistence
-├── hooks/
-│   ├── useGitHub.test.ts # Integration tests with mocked fetch
-│   └── useImageUpload.test.ts
-├── components/           # React Testing Library component tests
-│   ├── navbar.test.tsx
-│   ├── settings-modal.test.tsx
-│   ├── github-modal.test.tsx
-│   ├── delete-confirm-modal.test.tsx
-│   ├── document-title.test.tsx
-│   ├── document-list.test.tsx
-│   ├── toast.test.tsx
-│   └── skeleton.test.tsx
-├── routes/               # API route handler tests (@vitest-environment node)
-│   ├── github.route.test.ts
-│   ├── export-html.route.test.ts
-│   ├── export-markdown.route.test.ts
-│   ├── export-pdf.route.test.ts
-│   ├── import-html-to-markdown.route.test.ts
-│   └── upload-image.route.test.ts
-└── e2e/                  # Playwright browser tests
-    ├── smoke.spec.ts
-    ├── editor.spec.ts
-    ├── settings-sidebar.spec.ts
-    ├── import-export.spec.ts
-    └── logobar.spec.ts
-```
-
-### Coverage
-
-Current coverage: **98% statements, 91% branches, 99.5% functions, 98% lines** (294 unit + 39 E2E tests).
-
-### Writing Tests
-
-- **File naming**: `*.test.ts` / `*.test.tsx` for Vitest, `*.spec.ts` for Playwright
-- **Imports**: Use explicit imports (`import { describe, it, expect } from 'vitest'`), not globals
-- **Store setup**: Reset store in `beforeEach` with `useStore.setState(initialState)`
-- **Mocking**: Use `vi.mock()` for modules, `vi.spyOn(globalThis, 'fetch')` for API calls
-- **Component rendering**: Wrap in providers if the component uses `useToast()`
-- **API route tests**: Add `// @vitest-environment node` at the top, import handlers directly
-- **E2E state seeding**: Use `page.addInitScript()` to populate localStorage before navigation
-- **Async markdown**: The `renderMarkdown()` function is async — tests must await it
+There is no automated test suite in this repo (no `tests/` directory, no `vitest.config.ts`,
+no `playwright.config.ts` — despite `package.json` still listing `vitest`/`@playwright/test`
+scripts, running them will fail until a suite is added). Verify changes by running `npm run
+dev` and exercising the affected flow manually, plus `npm run lint` and `npm run typecheck`.
 
 ## Deployment
 
-- **Platform**: Vercel (auto-deploys from GitHub)
-- **Config**: `vercel.json` with `"framework": "nextjs"`
-- **Environment**: Set all `.env.local` variables in Vercel dashboard
+- **Platform**: Vercel, or any static host — `npm run build` outputs a static site to `out/`
+  (no server required, since `next.config.mjs` sets `output: "export"`)
+- **Environment**: `NEXT_PUBLIC_APP_URL` (or `NEXT_PUBLIC_BASE_URL`) is optional, used only for
+  `metadataBase`; there are no other required environment variables
 
 ## Troubleshooting
 
@@ -392,31 +265,24 @@ Current coverage: **98% statements, 91% branches, 99.5% functions, 98% lines** (
 - Monaco is loaded client-side only via dynamic import
 - Ensure `@monaco-editor/react` is imported in client components
 
-### OAuth Callback Failures
-- Verify redirect URIs match exactly in provider dashboards
-- Check `NEXT_PUBLIC_BASE_URL` matches deployment URL
-- OAuth routes must have `dynamic = "force-dynamic"`
-
 ## Key Files Reference
 
 | File | Purpose |
 |------|---------|
 | `stores/store.ts` | Zustand store definition |
 | `tailwind.config.ts` | Design tokens, theme |
-| `next.config.mjs` | Build configuration |
-| `.env.local.example` | Required environment variables |
+| `next.config.mjs` | Build configuration (static export) |
 | `app/layout.tsx` | Root layout with providers |
 | `components/editor/EditorContainer.tsx` | Main app shell |
-| `.impeccable.md` | Design system & context |
-| `vitest.config.ts` | Vitest test runner config |
-| `vitest.setup.ts` | Test environment setup (mocks) |
-| `playwright.config.ts` | E2E test config |
-| `lib/cache.ts` | In-memory LRU cache for API routes |
+| `lib/markdown.ts` | markdown-it setup + plugin registration |
+| `lib/export.ts` | HTML/PDF export document rendering |
+| `lib/import.ts` | File import (md/html/pdf/json -> markdown) |
 
 ## Design Context
 
 ### Users
-Developers, technical writers, and content creators who need a distraction-free, cloud-connected markdown editor. They value speed, keyboard-driven workflows, and tools that stay out of the way.
+A personal editor for creating markdown files for apps and AI workflows. Values speed,
+keyboard-driven workflows, and tools that stay out of the way.
 
 ### Brand Personality
 **Focused. Capable. Understated.** The interface should feel like a precision instrument — confident and quiet, never flashy.
@@ -432,4 +298,4 @@ Developers, technical writers, and content creators who need a distraction-free,
 5. **Accessible by default.** WCAG AA minimum. Focus rings, contrast, keyboard nav, reduced-motion.
 
 ### Theme Modes
-Full support for light, dark, and system-preference modes. The plum accent (#35D7BB) remains constant across all themes. See `.impeccable.md` for full design system reference.
+Full support for light, dark, and system-preference modes. The plum accent (#35D7BB) remains constant across all themes.

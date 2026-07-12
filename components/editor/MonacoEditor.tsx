@@ -26,12 +26,7 @@ export function MonacoEditor() {
   const setEditorInstance = useStore((state) => state.setEditorInstance);
   const { uploadFromClipboard } = useImageUpload();
 
-  const keybindingLabel =
-    keybindings === "vim"
-      ? "Vim"
-      : keybindings === "emacs"
-        ? "Emacs"
-        : "Default";
+  const keybindingLabel = keybindings === "vim" ? "Vim" : "Default";
 
   // Debounced persist for auto-save
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -102,11 +97,6 @@ export function MonacoEditor() {
         const { initVimMode } = await import("monaco-vim");
         if (cancelled) return;
         keybindingRef.current = initVimMode(editor, statusNode);
-        return;
-      }
-
-      if (keybindings === "emacs") {
-        statusNode.textContent = "Unavailable in build";
       }
     };
 

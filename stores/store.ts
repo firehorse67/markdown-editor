@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type * as Monaco from "monaco-editor";
 import { Document, UserSettings, DEFAULT_SETTINGS, DEFAULT_DOCUMENT_BODY } from "@/lib/types";
 import { DEFAULT_DOCUMENT_TITLE } from "@/lib/document";
+import { generateId } from "@/lib/utils";
 
 interface AppState {
   // Documents
@@ -50,7 +51,7 @@ interface AppState {
 }
 
 const createDefaultDocument = (): Document => ({
-  id: Date.now().toString(),
+  id: generateId(),
   title: DEFAULT_DOCUMENT_TITLE,
   body: DEFAULT_DOCUMENT_BODY,
   createdAt: new Date().toISOString(),
@@ -193,34 +194,48 @@ export const useStore = create<AppState>((set, get) => ({
   hydrate: () => {
     if (typeof window === "undefined") return;
 
-    try {
-      const filesJson = localStorage.getItem("files");
-      const currentJson = localStorage.getItem("currentDocument");
-      const settingsJson = localStorage.getItem("profileV3");
+    const filesJson = localStorage.getItem("files");
+    const currentJson = localStorage.getItem("currentDocument");
+    const settingsJson = localStorage.getItem("profileV3");
+    const isFirstVisit = !filesJson;
 
-      const isFirstVisit = !filesJson;
-      let documents: Document[] = filesJson ? JSON.parse(filesJson) : [];
-      let currentDocument: Document | null = currentJson ? JSON.parse(currentJson) : null;
-      const settings: UserSettings = settingsJson
+    let documents: Document[] = [];
+    try {
+      documents = filesJson ? JSON.parse(filesJson) : [];
+      if (!Array.isArray(documents)) documents = [];
+    } catch (e) {
+      console.error("Failed to parse stored documents, resetting:", e);
+    }
+
+    let currentDocument: Document | null = null;
+    try {
+      currentDocument = currentJson ? JSON.parse(currentJson) : null;
+    } catch (e) {
+      console.error("Failed to parse stored current document, resetting:", e);
+    }
+
+    let settings: UserSettings = DEFAULT_SETTINGS;
+    try {
+      settings = settingsJson
         ? { ...DEFAULT_SETTINGS, ...JSON.parse(settingsJson) }
         : DEFAULT_SETTINGS;
-
-      // Ensure at least one document exists
-      if (documents.length === 0) {
-        const defaultDoc = createDefaultDocument();
-        documents = [defaultDoc];
-        currentDocument = defaultDoc;
-      }
-
-      // Ensure currentDocument is valid
-      if (!currentDocument || !documents.find((d) => d.id === currentDocument!.id)) {
-        currentDocument = documents[0];
-      }
-
-      set({ documents, currentDocument, settings, isDirty: false, sidebarOpen: isFirstVisit });
     } catch (e) {
-      console.error("Failed to hydrate state:", e);
+      console.error("Failed to parse stored settings, resetting:", e);
     }
+
+    // Ensure at least one document exists
+    if (documents.length === 0) {
+      const defaultDoc = createDefaultDocument();
+      documents = [defaultDoc];
+      currentDocument = defaultDoc;
+    }
+
+    // Ensure currentDocument is valid
+    if (!currentDocument || !documents.find((d) => d.id === currentDocument!.id)) {
+      currentDocument = documents[0];
+    }
+
+    set({ documents, currentDocument, settings, isDirty: false, sidebarOpen: isFirstVisit });
   },
 
   persist: () => {

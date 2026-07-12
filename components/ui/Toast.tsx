@@ -8,6 +8,7 @@ import {
   ReactNode,
 } from "react";
 import { X } from "lucide-react";
+import { generateId } from "@/lib/utils";
 
 interface Toast {
   id: string;
@@ -37,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const notify = useCallback((message: string, duration = 3000) => {
-    const id = Date.now().toString();
+    const id = generateId();
     setToasts((prev) => [...prev, { id, message }]);
 
     if (duration > 0) {
