@@ -10,7 +10,7 @@ function Skeleton({ className }: SkeletonProps) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded bg-bg-highlight",
+        "animate-pulse rounded-sm bg-bg-highlight",
         className
       )}
     />

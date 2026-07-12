@@ -188,7 +188,7 @@ function EditorContent() {
           <button
             onClick={() => setZenMode(false)}
             className="absolute top-4 right-4 text-text-muted hover:text-text-invert transition-colors rounded
-                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
+                       focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum"
             aria-label="Exit zen mode"
           >
             <X size={24} />

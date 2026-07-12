@@ -81,7 +81,7 @@ export function DeleteConfirmModal({
               onClick={onClose}
               className="flex-1 bg-bg-button-save text-text-invert py-2 px-4 rounded font-medium
                          hover:opacity-90 transition-opacity
-                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
+                         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
             >
               Cancel
             </button>
@@ -89,7 +89,7 @@ export function DeleteConfirmModal({
               onClick={onConfirm}
               className="flex-1 bg-red-600 text-white py-2 px-4 rounded font-medium
                          hover:bg-red-700 transition-colors
-                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
+                         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
             >
               Delete
             </button>

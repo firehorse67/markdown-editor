@@ -153,7 +153,7 @@ export function Navbar() {
           onClick={toggleSidebar}
           aria-label="Toggle sidebar"
           className="text-text-invert hover:text-plum transition-all active:scale-[0.97]
-                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar rounded"
+                     focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar rounded"
         >
           <Menu size={24} />
         </button>
@@ -170,7 +170,7 @@ export function Navbar() {
           title="Import file"
           className="text-text-invert hover:text-plum transition-all active:scale-[0.97] px-3 py-2
                      flex items-center gap-1 text-sm rounded
-                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
+                     focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
         >
           <Upload size={18} />
           <span className="hidden sm:inline">Import</span>
@@ -182,7 +182,7 @@ export function Navbar() {
           title="Insert image"
           className="text-text-invert hover:text-plum transition-all active:scale-[0.97] px-3 py-2
                      flex items-center gap-1 text-sm rounded
-                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
+                     focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
         >
           <ImagePlus size={18} />
           <span className="hidden sm:inline">Image</span>
@@ -197,7 +197,7 @@ export function Navbar() {
             aria-label="Export document"
             className="text-text-invert hover:text-plum transition-all active:scale-[0.97] px-3 py-2
                        flex items-center gap-1 text-sm rounded
-                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
+                       focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
           >
             <Download size={18} />
             <span className="hidden sm:inline">Export as</span>
@@ -206,14 +206,14 @@ export function Navbar() {
             <div
               role="menu"
               aria-label="Export formats"
-              className="absolute right-0 top-full mt-1 bg-bg-navbar rounded shadow-lg py-1 min-w-[150px] animate-fade-in"
+              className="absolute right-0 top-full mt-1 bg-bg-navbar rounded-sm shadow-lg py-1 min-w-[150px] animate-fade-in"
             >
               <button
                 role="menuitem"
                 onClick={handleMarkdownExport}
                 className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
                            flex items-center gap-2 text-sm
-                           focus-visible:outline-none focus-visible:bg-bg-highlight"
+                           focus-visible:outline-hidden focus-visible:bg-bg-highlight"
               >
                 <FileText size={16} />
                 Markdown
@@ -223,7 +223,7 @@ export function Navbar() {
                 onClick={() => handleHtmlExport(false)}
                 className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
                            flex items-center gap-2 text-sm
-                           focus-visible:outline-none focus-visible:bg-bg-highlight"
+                           focus-visible:outline-hidden focus-visible:bg-bg-highlight"
               >
                 <FileCode size={16} />
                 HTML
@@ -233,7 +233,7 @@ export function Navbar() {
                 onClick={() => handleHtmlExport(true)}
                 className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
                            flex items-center gap-2 text-sm
-                           focus-visible:outline-none focus-visible:bg-bg-highlight"
+                           focus-visible:outline-hidden focus-visible:bg-bg-highlight"
               >
                 <FileCode size={16} />
                 Styled HTML
@@ -243,7 +243,7 @@ export function Navbar() {
                 onClick={handlePdfExport}
                 className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
                            flex items-center gap-2 text-sm
-                           focus-visible:outline-none focus-visible:bg-bg-highlight"
+                           focus-visible:outline-hidden focus-visible:bg-bg-highlight"
               >
                 <FileType size={16} />
                 PDF
@@ -253,7 +253,7 @@ export function Navbar() {
                 onClick={handleJsonExport}
                 className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
                            flex items-center gap-2 text-sm
-                           focus-visible:outline-none focus-visible:bg-bg-highlight"
+                           focus-visible:outline-hidden focus-visible:bg-bg-highlight"
               >
                 <FileText size={16} />
                 JSON
@@ -268,7 +268,7 @@ export function Navbar() {
           title={previewVisible ? "Hide preview" : "Show preview"}
           aria-pressed={previewVisible}
           className="text-text-invert hover:text-plum transition-all active:scale-[0.97] p-2 rounded
-                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
+                     focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
         >
           {previewVisible ? <Eye size={20} /> : <EyeOff size={20} />}
         </button>
@@ -278,7 +278,7 @@ export function Navbar() {
           aria-label="Enter zen mode"
           title="Zen mode (⌘⇧Z)"
           className="text-text-invert hover:text-plum transition-all active:scale-[0.97] p-2 rounded
-                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
+                     focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
         >
           <Maximize2 size={20} />
         </button>
@@ -288,7 +288,7 @@ export function Navbar() {
           aria-label="Open settings"
           title="Settings"
           className="text-text-invert hover:text-plum transition-all active:scale-[0.97] p-2 rounded
-                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
+                     focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
         >
           <Settings size={20} />
         </button>
@@ -298,7 +298,7 @@ export function Navbar() {
           title="Keyboard shortcuts (?)"
           aria-label="Keyboard shortcuts"
           className="text-text-invert hover:text-plum transition-all active:scale-[0.97] p-2 rounded
-                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
+                     focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar"
         >
           <HelpCircle size={20} />
         </button>

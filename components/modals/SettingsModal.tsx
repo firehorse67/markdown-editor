@@ -57,7 +57,7 @@ export function SettingsModal() {
             onClick={toggleSettings}
             aria-label="Close settings"
             className="text-text-invert hover:text-plum transition-colors rounded
-                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
+                       focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum"
           >
             <X size={20} />
           </button>
@@ -112,7 +112,7 @@ export function SettingsModal() {
               value={settings.tabSize}
               onChange={(e) => updateSettings({ tabSize: Number(e.target.value) })}
               className="bg-bg-highlight text-text-invert px-2 py-1 rounded text-sm
-                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
+                         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum"
             >
               <option value={2}>2</option>
               <option value={4}>4</option>
@@ -132,7 +132,7 @@ export function SettingsModal() {
                 })
               }
               className="bg-bg-highlight text-text-invert px-2 py-1 rounded text-sm
-                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
+                         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum"
             >
               <option value="default">Default</option>
               <option value="vim">Vim</option>
@@ -164,7 +164,7 @@ function SettingToggle({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`w-12 h-6 rounded-full relative transition-colors
-                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar ${
+                    focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-navbar ${
           checked ? "bg-plum" : "bg-switchery"
         }`}
       >

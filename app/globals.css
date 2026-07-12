@@ -1,7 +1,86 @@
-@import "katex/dist/katex.min.css";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'katex/dist/katex.min.css' layer(base);
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-plum: #35d7bb;
+  --color-bg-primary: #ffffff;
+  --color-bg-sidebar: #2b2f36;
+  --color-bg-navbar: #373d49;
+  --color-bg-highlight: #1d212a;
+  --color-bg-button-save: #4a5261;
+  --color-text-primary: #373d49;
+  --color-text-invert: #ffffff;
+  --color-text-muted: #a0aabf;
+  --color-border-light: #e8e8e8;
+  --color-border-settings: #4f535b;
+  --color-icon-default: #d3daea;
+  --color-dropdown-link: #d0d6e2;
+  --color-switchery: #4b5363;
+
+  --font-sans:
+    'Source Sans Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-serif: Georgia, Cambria, serif;
+  --font-mono: 'Ubuntu Mono', Monaco, monospace;
+
+  --spacing-sidebar: 270px;
+  --spacing-gutter: 32px;
+
+  --z-index-sidebar: 1;
+  --z-index-page: 2;
+  --z-index-editor: 3;
+  --z-index-preview: 4;
+  --z-index-overlay: 5;
+  --z-index-navbar: 6;
+  --z-index-settings: 7;
+  --z-index-modal: 50;
+  --z-index-toast: 60;
+
+  --animate-in: slide-in-from-right 0.2s ease-out;
+  --animate-fade-in: fade-in 0.15s ease-out;
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
+  --transition-duration-250: 250ms;
+
+  @keyframes slide-in-from-right {
+    0% {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+  @keyframes fade-in {
+    0% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
 
 body {
   background: #ffffff;

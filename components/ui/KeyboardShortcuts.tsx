@@ -76,7 +76,7 @@ export function KeyboardShortcuts({ isOpen, onClose }: KeyboardShortcutsProps) {
             onClick={onClose}
             aria-label="Close"
             className="text-text-invert hover:text-plum transition-colors rounded
-                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
+                       focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum"
           >
             <X size={20} />
           </button>
@@ -98,7 +98,7 @@ export function KeyboardShortcuts({ isOpen, onClose }: KeyboardShortcutsProps) {
                       {shortcut.keys.map((key, i) => (
                         <kbd
                           key={`${shortcut.action}-${i}`}
-                          className="bg-bg-highlight text-text-invert px-2.5 py-0.5 rounded text-xs font-mono min-w-[24px] text-center"
+                          className="bg-bg-highlight text-text-invert px-2.5 py-0.5 rounded-sm text-xs font-mono min-w-[24px] text-center"
                         >
                           {key}
                         </kbd>

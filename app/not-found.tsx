@@ -7,7 +7,7 @@ export default function NotFound() {
       <p className="text-text-muted mb-6">Page not found</p>
       <Link
         href="/"
-        className="bg-plum text-bg-sidebar px-6 py-2 rounded font-medium hover:opacity-90 transition-opacity"
+        className="bg-plum text-bg-sidebar px-6 py-2 rounded-sm font-medium hover:opacity-90 transition-opacity"
       >
         Go Home
       </Link>

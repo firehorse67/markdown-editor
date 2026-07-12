@@ -55,13 +55,13 @@ export function DocumentTitle() {
             onKeyDown={handleKeyDown}
             className="flex-1 bg-white px-2 py-1 rounded border border-border-light
                        text-text-primary
-                       focus:border-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
+                       focus:border-plum focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum"
           />
           <button
             onClick={handleSave}
             aria-label="Save title"
             className="text-plum hover:opacity-70 transition-opacity rounded
-                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
+                       focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum"
           >
             <Check size={20} />
           </button>
@@ -85,7 +85,7 @@ export function DocumentTitle() {
             aria-label="Edit title"
             title="Rename document"
             className="text-text-muted hover:text-plum transition-colors rounded
-                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum"
+                       focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum"
           >
             <Edit2 size={16} />
           </button>
