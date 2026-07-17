@@ -2,7 +2,7 @@
 
 A personal markdown editor for creating files for apps and AI workflows. Hosted at [markdown.goreythings.com](https://markdown.goreythings.com).
 
-Built on [Dillinger](https://github.com/joemccann/dillinger) by Joe McCann — a Next.js 14 markdown editor with Monaco (VS Code) editing engine and live preview.
+A Next.js 14 markdown editor with Monaco (VS Code) editing engine and live preview.
 
 ## Changes from upstream
 

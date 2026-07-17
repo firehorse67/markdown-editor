@@ -10,14 +10,13 @@
 | #1873 | 2:32 PM | 🔵 | Next.js Migration Dependency Stack with Modern Equivalents | ~510 |
 | #1861 | 2:25 PM | 🔵 | Next.js Config with Lucide-React Bundle Optimization | ~396 |
 | #1850 | 2:24 PM | ✅ | Added Modal and Toast Z-Index Layers to Tailwind Configuration | ~354 |
-| #1827 | 2:22 PM | 🔵 | Tailwind Configuration with Legacy Dillinger Design Tokens | ~463 |
+| #1827 | 2:22 PM | 🔵 | Tailwind Configuration with Legacy Design Tokens | ~463 |
 </claude-mem-context>
 
 # Markdown Editor - CLAUDE.md
 
-> Personal, fully static Markdown editor built with Next.js 14. A stripped-down fork of
-> [Dillinger](https://github.com/joemccann/dillinger) — see [README.md](README.md) for what
-> was removed. There is no server/backend: `next.config.mjs` sets `output: "export"`, so this
+> Personal, fully static Markdown editor built with Next.js 14.
+> There is no server/backend: `next.config.mjs` sets `output: "export"`, so this
 > ships as a static site and there are no API routes.
 
 ## Quick Reference

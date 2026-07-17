@@ -35,7 +35,7 @@ export function MonacoEditor() {
     editorRef.current = editor;
     setEditorInstance(editor);
 
-    monaco.editor.defineTheme("dillinger-light", {
+    monaco.editor.defineTheme("markdown-light", {
       base: "vs",
       inherit: true,
       rules: [
@@ -51,7 +51,7 @@ export function MonacoEditor() {
       },
     });
 
-    monaco.editor.defineTheme("dillinger-dark", {
+    monaco.editor.defineTheme("markdown-dark", {
       base: "vs-dark",
       inherit: true,
       rules: [
@@ -68,7 +68,7 @@ export function MonacoEditor() {
     });
 
     editor.updateOptions({
-      theme: enableNightMode ? "dillinger-dark" : "dillinger-light",
+      theme: enableNightMode ? "markdown-dark" : "markdown-light",
     });
 
     editor.focus();
@@ -148,7 +148,7 @@ export function MonacoEditor() {
       const selection = editor.getSelection();
       if (!selection) return;
 
-      editor.executeEdits("dillinger-image-paste", [
+      editor.executeEdits("markdown-image-paste", [
         {
           range: selection,
           text: `\n${result.markdown}\n`,
@@ -224,7 +224,7 @@ export function MonacoEditor() {
         <Editor
           height="100%"
           language="markdown"
-          theme={enableNightMode ? "dillinger-dark" : "dillinger-light"}
+          theme={enableNightMode ? "markdown-dark" : "markdown-light"}
           value={currentDocument.body}
           onChange={handleChange}
           onMount={handleMount}

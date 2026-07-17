@@ -150,7 +150,7 @@ export const useStore = create<AppState>((set, get) => ({
     if (editorInstance) {
       const selection = editorInstance.getSelection();
       if (selection) {
-        editorInstance.executeEdits("dillinger-inline-insert", [
+        editorInstance.executeEdits("markdown-inline-insert", [
           {
             range: selection,
             text: markdown,
