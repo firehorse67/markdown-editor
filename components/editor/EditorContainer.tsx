@@ -132,8 +132,8 @@ function EditorContent() {
   // Keyboard shortcuts for zen mode
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Cmd/Ctrl + Shift + Z for zen mode
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "z") {
+      // Cmd/Ctrl + Shift + Z for zen mode (Shift makes e.key uppercase)
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "z") {
         e.preventDefault();
         setZenMode(!zenMode);
       }

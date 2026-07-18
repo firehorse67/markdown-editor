@@ -32,14 +32,12 @@ export function useImageUpload() {
 
       setIsUploading(true);
       try {
-        const arrayBuffer = await file.arrayBuffer();
-        const bytes = new Uint8Array(arrayBuffer);
-        let binary = "";
-        for (let i = 0; i < bytes.byteLength; i++) {
-          binary += String.fromCharCode(bytes[i]);
-        }
-        const base64 = window.btoa(binary);
-        const dataUrl = `data:${file.type};base64,${base64}`;
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = () => reject(new Error("Failed to read file as Data URL"));
+          reader.readAsDataURL(file);
+        });
         const altText = file.name.replace(/\.[^/.]+$/, "");
         const markdown = `![${altText}](${dataUrl})`;
 

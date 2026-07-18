@@ -27,26 +27,44 @@ async function convertHtmlToMarkdown(html: string): Promise<string> {
   return turndown.turndown(html).trim();
 }
 
+let sharedWorker: Worker | null = null;
+
+function getPdfWorker(): Worker {
+  if (!sharedWorker) {
+    sharedWorker = new Worker(
+      new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url),
+      { type: "module" }
+    );
+  }
+  return sharedWorker;
+}
+
 async function extractTextFromPdf(file: File): Promise<string> {
   const pdfjsLib = await import("pdfjs-dist");
-  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+  pdfjsLib.GlobalWorkerOptions.workerPort = getPdfWorker();
 
   const arrayBuffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-  const pages: string[] = [];
+  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
 
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const textContent = await page.getTextContent();
-    const pageText = textContent.items
-      .map((item) => ("str" in item ? item.str : ""))
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (pageText) pages.push(pageText);
+  try {
+    const pdf = await loadingTask.promise;
+    const pages: string[] = [];
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const textContent = await page.getTextContent();
+      const pageText = textContent.items
+        .map((item) => ("str" in item ? item.str : ""))
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (pageText) pages.push(pageText);
+    }
+
+    return pages.join("\n\n---\n\n");
+  } finally {
+    loadingTask.destroy();
   }
-
-  return pages.join("\n\n---\n\n");
 }
 
 export async function importDocumentFile(file: File): Promise<ImportedDocument> {

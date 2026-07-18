@@ -96,7 +96,12 @@ export function Navbar() {
     try {
       const { renderMarkdown } = await import("@/lib/markdown");
       const html = await renderMarkdown(currentDocument.body);
-      const fullHtml = renderHtmlDocument({ title: currentDocument.title, html, styled: true });
+      const DOMPurify = (await import("dompurify")).default;
+      const cleanHtml = DOMPurify.sanitize(html, {
+        USE_PROFILES: { html: true, mathMl: true, svg: true },
+        ADD_ATTR: ["class"],
+      });
+      const fullHtml = renderHtmlDocument({ title: currentDocument.title, html: cleanHtml, styled: true });
       const printHtml = fullHtml.replace(
         "</body>",
         `<script>window.addEventListener('load',function(){window.print();});<\/script></body>`

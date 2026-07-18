@@ -53,6 +53,13 @@ export function MarkdownPreview() {
     if (!enableScrollSync || !containerRef.current) return;
 
     const container = containerRef.current;
+    const scrollHeight = container.scrollHeight - container.clientHeight;
+
+    if (editorScrollPercent > 0.98) {
+      container.scrollTop = scrollHeight;
+      return;
+    }
+
     const lineAnchors = Array.from(
       container.querySelectorAll<HTMLElement>("[data-line-start]")
     );
@@ -73,7 +80,6 @@ export function MarkdownPreview() {
       return;
     }
 
-    const scrollHeight = container.scrollHeight - container.clientHeight;
     container.scrollTop = scrollHeight * editorScrollPercent;
   }, [editorScrollPercent, editorTopLine, sanitizedHtml, enableScrollSync]);
 

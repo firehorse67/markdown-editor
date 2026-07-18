@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback, useEffect, useMemo } from "react";
+import { useRef, useState, useCallback, useEffect, useMemo } from "react";
 import Editor, { OnMount, OnChange } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
 import { useStore } from "@/stores/store";
@@ -8,7 +8,9 @@ import { countDocumentStats } from "@/lib/document";
 import { useImageUpload } from "@/hooks/useImageUpload";
 
 export function MonacoEditor() {
-  const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
+  // Held in state (not a ref) so the listener effects below re-run once the
+  // editor finishes its async mount.
+  const [editor, setEditor] = useState<Monaco.editor.IStandaloneCodeEditor | null>(null);
   const keybindingRef = useRef<{ dispose: () => void } | null>(null);
   const keybindingStatusRef = useRef<HTMLDivElement>(null);
   const currentDocument = useStore((state) => state.currentDocument);
@@ -32,8 +34,19 @@ export function MonacoEditor() {
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleMount: OnMount = (editor, monaco) => {
-    editorRef.current = editor;
+    setEditor(editor);
     setEditorInstance(editor);
+
+    // Zen mode toggle inside the editor: Monaco swallows Cmd/Ctrl+Shift+Z
+    // (redo) before it reaches the document listener, so bind it here too.
+    // Redo remains available on Cmd/Ctrl+Y.
+    editor.addCommand(
+      monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyZ,
+      () => {
+        const { zenMode, setZenMode } = useStore.getState();
+        setZenMode(!zenMode);
+      }
+    );
 
     monaco.editor.defineTheme("markdown-light", {
       base: "vs",
@@ -82,7 +95,6 @@ export function MonacoEditor() {
   }, [setEditorInstance]);
 
   useEffect(() => {
-    const editor = editorRef.current;
     const statusNode = keybindingStatusRef.current;
     if (!editor || !statusNode) return;
 
@@ -110,11 +122,10 @@ export function MonacoEditor() {
         statusNode.textContent = "";
       }
     };
-  }, [keybindings]);
+  }, [keybindings, editor]);
 
   // Set up scroll sync listener (recreates when settings change)
   useEffect(() => {
-    const editor = editorRef.current;
     if (!editor) return;
 
     const disposable = editor.onDidScrollChange(() => {
@@ -128,10 +139,9 @@ export function MonacoEditor() {
     });
 
     return () => disposable.dispose();
-  }, [enableScrollSync, setEditorScrollPercent, setEditorTopLine]);
+  }, [editor, enableScrollSync, setEditorScrollPercent, setEditorTopLine]);
 
   useEffect(() => {
-    const editor = editorRef.current;
     if (!editor) return;
 
     const domNode = editor.getDomNode();
@@ -160,7 +170,7 @@ export function MonacoEditor() {
 
     domNode.addEventListener("paste", handlePaste);
     return () => domNode.removeEventListener("paste", handlePaste);
-  }, [uploadFromClipboard]);
+  }, [editor, uploadFromClipboard]);
 
   const handleChange: OnChange = useCallback(
     (value: string | undefined) => {

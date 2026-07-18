@@ -13,7 +13,7 @@ const SHORTCUT_GROUPS = [
     title: "Editor",
     shortcuts: [
       { keys: ["⌘", "Z"], action: "Undo" },
-      { keys: ["⌘", "⇧", "Z"], action: "Redo" },
+      { keys: ["⌘", "Y"], action: "Redo" },
       { keys: ["⌘", "X"], action: "Cut line" },
       { keys: ["⌘", "D"], action: "Duplicate line" },
       { keys: ["⌘", "/"], action: "Toggle comment" },
