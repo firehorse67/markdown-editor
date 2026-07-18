@@ -25,7 +25,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   enableNightMode: false,
 };
 
-export const DEFAULT_DOCUMENT_BODY = `# Welcome to Markdown
+export const DEFAULT_DOCUMENT_BODY = `# Welcome to Gorey Markdown
 
 A clean, distraction-free markdown editor. Type on the left, see the rendered output on the right.
 

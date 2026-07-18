@@ -40,6 +40,8 @@ export function Navbar() {
   const insertMarkdownAtCursor = useStore((state) => state.insertMarkdownAtCursor);
   const setZenMode = useStore((state) => state.setZenMode);
   const toggleShortcuts = useStore((state) => state.toggleShortcuts);
+  const deferredPrompt = useStore((state) => state.deferredPrompt);
+  const setDeferredPrompt = useStore((state) => state.setDeferredPrompt);
   const { notify } = useToast();
   const { upload } = useImageUpload();
 
@@ -125,6 +127,14 @@ export function Navbar() {
     notify("Exported as JSON");
   }, [currentDocument, notify]);
 
+  const handleInstallApp = useCallback(async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    console.log(`User response to the install prompt: ${outcome}`);
+    setDeferredPrompt(null);
+  }, [deferredPrompt, setDeferredPrompt]);
+
   const handleImportSelection = useCallback(async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -169,6 +179,18 @@ export function Navbar() {
 
       {/* Right side */}
       <div className="flex items-center gap-2">
+        {deferredPrompt && (
+          <button
+            onClick={handleInstallApp}
+            aria-label="Install App"
+            title="Install App"
+            className="bg-plum hover:bg-plum-hover text-white transition-all active:scale-[0.97] px-3 py-2
+                       flex items-center gap-1 text-sm rounded font-medium shadow-sm cursor-pointer"
+          >
+            <Download size={18} />
+            <span className="hidden md:inline">Install App</span>
+          </button>
+        )}
         <button
           onClick={() => importInputRef.current?.click()}
           aria-label="Import file"

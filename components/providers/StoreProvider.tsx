@@ -28,6 +28,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         window.addEventListener("load", registerSW);
       }
     }
+
+    // Listen for the PWA beforeinstallprompt event
+    if (typeof window !== "undefined") {
+      const handleBeforeInstallPrompt = (e: Event) => {
+        e.preventDefault();
+        useStore.getState().setDeferredPrompt(e);
+      };
+      window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt as EventListener);
+
+      return () => {
+        window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt as EventListener);
+      };
+    }
   }, []);
 
   return <>{children}</>;

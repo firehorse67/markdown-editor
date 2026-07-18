@@ -22,6 +22,8 @@ interface AppState {
   isDirty: boolean;
   editorScrollPercent: number;
   editorTopLine: number;
+  deferredPrompt: any;
+  setDeferredPrompt: (prompt: any) => void;
 
   // Document Actions
   createDocument: () => void;
@@ -71,6 +73,8 @@ export const useStore = create<AppState>((set, get) => ({
   isDirty: false,
   editorScrollPercent: 0,
   editorTopLine: 1,
+  deferredPrompt: null,
+  setDeferredPrompt: (prompt) => set({ deferredPrompt: prompt }),
 
   // Document Actions
   createDocument: () => {
@@ -230,12 +234,59 @@ export const useStore = create<AppState>((set, get) => ({
       currentDocument = defaultDoc;
     }
 
+    // Migrate old Dillinger/Markdown title/content to Gorey Markdown
+    documents = documents.map((doc) => {
+      let modified = false;
+      let body = doc.body;
+      let title = doc.title;
+      if (body.includes("# Welcome to Dillinger")) {
+        body = body.replaceAll("# Welcome to Dillinger", "# Welcome to Gorey Markdown");
+        modified = true;
+      }
+      if (body.includes("# Welcome to Markdown")) {
+        body = body.replaceAll("# Welcome to Markdown", "# Welcome to Gorey Markdown");
+        modified = true;
+      }
+      if (title === "Untitled Document.md" && (body.includes("# Welcome to Dillinger") || body.includes("# Welcome to Gorey Markdown"))) {
+        title = "Welcome.md";
+        modified = true;
+      }
+      return modified ? { ...doc, body, title } : doc;
+    });
+
+    if (currentDocument) {
+      let modified = false;
+      let body = currentDocument.body;
+      let title = currentDocument.title;
+      if (body.includes("# Welcome to Dillinger")) {
+        body = body.replaceAll("# Welcome to Dillinger", "# Welcome to Gorey Markdown");
+        modified = true;
+      }
+      if (body.includes("# Welcome to Markdown")) {
+        body = body.replaceAll("# Welcome to Markdown", "# Welcome to Gorey Markdown");
+        modified = true;
+      }
+      if (title === "Untitled Document.md" && (body.includes("# Welcome to Dillinger") || body.includes("# Welcome to Gorey Markdown"))) {
+        title = "Welcome.md";
+        modified = true;
+      }
+      if (modified) {
+        currentDocument = { ...currentDocument, body, title };
+      }
+    }
+
     // Ensure currentDocument is valid
     if (!currentDocument || !documents.find((d) => d.id === currentDocument!.id)) {
       currentDocument = documents[0];
     }
 
     set({ documents, currentDocument, settings, isDirty: false, sidebarOpen: isFirstVisit });
+
+    // Save migrated versions if any migration occurred
+    const hasOldDillinger = filesJson && (filesJson.includes("# Welcome to Dillinger") || filesJson.includes("# Welcome to Markdown"));
+    if (hasOldDillinger) {
+      get().persist();
+    }
   },
 
   persist: () => {
