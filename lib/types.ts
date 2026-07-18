@@ -5,6 +5,14 @@ export interface Document {
   createdAt: string;
 }
 
+export interface DocumentVersion {
+  id: string;
+  documentId: string;
+  body: string;
+  timestamp: string;
+  label: string;
+}
+
 export interface UserSettings {
   enableAutoSave: boolean;
   enableWordsCount: boolean;

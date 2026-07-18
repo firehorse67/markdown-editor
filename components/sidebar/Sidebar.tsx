@@ -11,31 +11,49 @@ import {
   Trash2,
   ChevronRight,
   FileText,
+  List,
+  History,
 } from "lucide-react";
+import { OutlineList } from "./OutlineList";
+import { VersionHistoryModal } from "@/components/modals/VersionHistoryModal";
+import { saveDocumentVersion } from "@/lib/history";
 
 interface SidebarUIState {
   documentsOpen: boolean;
+  outlineOpen: boolean;
   deleteModalOpen: boolean;
+  historyModalOpen: boolean;
 }
 
 type SidebarAction =
   | { type: "toggleDocuments" }
+  | { type: "toggleOutline" }
   | { type: "openDeleteModal" }
-  | { type: "closeDeleteModal" };
+  | { type: "closeDeleteModal" }
+  | { type: "openHistoryModal" }
+  | { type: "closeHistoryModal" };
 
 const initialUIState: SidebarUIState = {
   documentsOpen: true,
+  outlineOpen: true,
   deleteModalOpen: false,
+  historyModalOpen: false,
 };
 
 function uiReducer(state: SidebarUIState, action: SidebarAction): SidebarUIState {
   switch (action.type) {
     case "toggleDocuments":
       return { ...state, documentsOpen: !state.documentsOpen };
+    case "toggleOutline":
+      return { ...state, outlineOpen: !state.outlineOpen };
     case "openDeleteModal":
       return { ...state, deleteModalOpen: true };
     case "closeDeleteModal":
       return { ...state, deleteModalOpen: false };
+    case "openHistoryModal":
+      return { ...state, historyModalOpen: true };
+    case "closeHistoryModal":
+      return { ...state, historyModalOpen: false };
   }
 }
 
@@ -53,8 +71,11 @@ export function Sidebar() {
 
   const handleSave = useCallback(() => {
     persist();
-    notify("Documents saved");
-  }, [persist, notify]);
+    if (currentDocument) {
+      saveDocumentVersion(currentDocument.id, currentDocument.body, "Manual Save");
+    }
+    notify("Documents saved & checkpoint created");
+  }, [persist, currentDocument, notify]);
 
   const handleDeleteClick = useCallback(() => {
     if (!currentDocument) return;
@@ -99,6 +120,16 @@ export function Sidebar() {
           >
             <DocumentList />
           </CollapsibleSection>
+
+          <CollapsibleSection
+            label="Outline"
+            panelId="outline-panel"
+            icon={<List size={14} />}
+            isOpen={ui.outlineOpen}
+            onToggle={() => dispatch({ type: "toggleOutline" })}
+          >
+            <OutlineList />
+          </CollapsibleSection>
         </nav>
 
         <div className="p-4 space-y-3 border-t border-border-settings">
@@ -131,6 +162,15 @@ export function Sidebar() {
             <Trash2 size={18} />
             Delete Document
           </button>
+          <button
+            onClick={() => dispatch({ type: "openHistoryModal" })}
+            className="w-full bg-bg-navbar border border-border-settings hover:border-text-muted text-text-muted hover:text-text-invert py-2 px-4 rounded font-medium
+                       active:scale-[0.97] transition-all flex items-center justify-center gap-2
+                       focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-bg-sidebar cursor-pointer"
+          >
+            <History size={18} className="text-plum" />
+            Version History
+          </button>
         </div>
       </aside>
 
@@ -139,6 +179,11 @@ export function Sidebar() {
         onClose={() => dispatch({ type: "closeDeleteModal" })}
         onConfirm={handleDeleteConfirm}
         documentTitle={currentDocument?.title || ""}
+      />
+
+      <VersionHistoryModal
+        isOpen={ui.historyModalOpen}
+        onClose={() => dispatch({ type: "closeHistoryModal" })}
       />
     </>
   );

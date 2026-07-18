@@ -83,6 +83,41 @@ export function MarkdownPreview() {
     container.scrollTop = scrollHeight * editorScrollPercent;
   }, [editorScrollPercent, editorTopLine, sanitizedHtml, enableScrollSync]);
 
+  // Render Mermaid diagrams dynamically
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const mermaidElements = container.querySelectorAll(".mermaid");
+    if (mermaidElements.length === 0) return;
+
+    let active = true;
+
+    import("mermaid").then(({ default: mermaid }) => {
+      if (!active) return;
+
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: enableNightMode ? "dark" : "default",
+        securityLevel: "loose",
+      });
+
+      mermaidElements.forEach((el) => {
+        el.removeAttribute("data-processed");
+      });
+
+      mermaid.run({
+        nodes: Array.from(mermaidElements) as HTMLElement[],
+      }).catch((err) => {
+        console.error("Mermaid rendering failed:", err);
+      });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [sanitizedHtml, enableNightMode]);
+
   if (!currentDocument?.body) {
     return (
       <div

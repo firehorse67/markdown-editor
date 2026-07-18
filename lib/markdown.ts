@@ -38,6 +38,18 @@ function applyLegacyRendererRules(instance: MarkdownIt) {
     };
   });
 
+  const originalFence = instance.renderer.rules.fence;
+  instance.renderer.rules.fence = (tokens, idx, options, env, self) => {
+    const token = tokens[idx];
+    if (token.info.trim() === "mermaid") {
+      return `<div class="mermaid">${token.content}</div>`;
+    }
+    if (originalFence) {
+      return originalFence(tokens, idx, options, env, self);
+    }
+    return self.renderToken(tokens, idx, options);
+  };
+
   instance.renderer.rules.heading_open = (tokens, idx) => {
     const token = tokens[idx];
     const level = token.tag;

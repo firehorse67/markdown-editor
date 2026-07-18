@@ -3,6 +3,7 @@ import type * as Monaco from "monaco-editor";
 import { Document, UserSettings, DEFAULT_SETTINGS, DEFAULT_DOCUMENT_BODY } from "@/lib/types";
 import { DEFAULT_DOCUMENT_TITLE } from "@/lib/document";
 import { generateId } from "@/lib/utils";
+import { saveDocumentVersion, deleteDocumentHistory } from "@/lib/history";
 
 interface AppState {
   // Documents
@@ -24,6 +25,7 @@ interface AppState {
   editorTopLine: number;
   deferredPrompt: any;
   setDeferredPrompt: (prompt: any) => void;
+  lastVersionSaveTime: Record<string, number>;
 
   // Document Actions
   createDocument: () => void;
@@ -75,6 +77,7 @@ export const useStore = create<AppState>((set, get) => ({
   editorTopLine: 1,
   deferredPrompt: null,
   setDeferredPrompt: (prompt) => set({ deferredPrompt: prompt }),
+  lastVersionSaveTime: {},
 
   // Document Actions
   createDocument: () => {
@@ -105,6 +108,14 @@ export const useStore = create<AppState>((set, get) => ({
     if (doc) {
       set({ currentDocument: doc });
       get().persist();
+
+      // Throttling: Initialize lastVersionSaveTime with current timestamp to avoid saving immediately on load/switch
+      const lastSave = get().lastVersionSaveTime[id];
+      if (!lastSave) {
+        set((state) => ({
+          lastVersionSaveTime: { ...state.lastVersionSaveTime, [id]: Date.now() },
+        }));
+      }
     }
   },
 
@@ -116,6 +127,9 @@ export const useStore = create<AppState>((set, get) => ({
     if (currentDocument?.id === id) {
       newCurrent = filtered[0] || null;
     }
+
+    // Clean up history
+    deleteDocumentHistory(id);
 
     set({ documents: filtered, currentDocument: newCurrent });
     get().persist();
@@ -131,6 +145,16 @@ export const useStore = create<AppState>((set, get) => ({
     );
 
     set({ currentDocument: updated, documents: updatedDocs, isDirty: true });
+
+    // Auto-create history version every 5 minutes (300,000 ms)
+    const now = Date.now();
+    const lastSave = get().lastVersionSaveTime[currentDocument.id] || 0;
+    if (now - lastSave > 300000) {
+      saveDocumentVersion(currentDocument.id, body, "Auto-save");
+      set((state) => ({
+        lastVersionSaveTime: { ...state.lastVersionSaveTime, [currentDocument.id]: now },
+      }));
+    }
   },
 
   updateDocumentTitle: (title: string) => {

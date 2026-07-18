@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import { importDocumentFile } from "@/lib/import";
 import { getExportFilename, renderHtmlDocument } from "@/lib/export";
+import { PdfExportModal } from "@/components/modals/PdfExportModal";
 import {
   Menu,
   Eye,
@@ -46,6 +47,7 @@ export function Navbar() {
   const { upload } = useImageUpload();
 
   const [exportOpen, setExportOpen] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -91,9 +93,12 @@ export function Navbar() {
     }
   }, [currentDocument, notify]);
 
-  const handlePdfExport = useCallback(async () => {
+  const handlePdfExport = useCallback(async (options: {
+    pageSize: string;
+    orientation: string;
+    margin: string;
+  }) => {
     if (!currentDocument) return;
-    setExportOpen(false);
     notify("Opening print dialog...");
     try {
       const { renderMarkdown } = await import("@/lib/markdown");
@@ -103,11 +108,31 @@ export function Navbar() {
         USE_PROFILES: { html: true, mathMl: true, svg: true },
         ADD_ATTR: ["class"],
       });
+
+      const marginMap: Record<string, string> = {
+        none: "0",
+        narrow: "10mm",
+        normal: "20mm",
+        wide: "30mm",
+      };
+      const marginVal = marginMap[options.margin] || "20mm";
+
+      const layoutStyles = `
+        <style type="text/css" media="print">
+          @page {
+            size: ${options.pageSize} ${options.orientation};
+            margin: ${marginVal};
+          }
+        </style>
+      `;
+
       const fullHtml = renderHtmlDocument({ title: currentDocument.title, html: cleanHtml, styled: true });
-      const printHtml = fullHtml.replace(
+      const styledHtml = fullHtml.replace("</head>", `${layoutStyles}</head>`);
+      const printHtml = styledHtml.replace(
         "</body>",
         `<script>window.addEventListener('load',function(){window.print();});<\/script></body>`
       );
+      
       const blob = new Blob([printHtml], { type: "text/html" });
       const url = URL.createObjectURL(blob);
       const win = window.open(url, "_blank");
@@ -267,10 +292,13 @@ export function Navbar() {
               </button>
               <button
                 role="menuitem"
-                onClick={handlePdfExport}
+                onClick={() => {
+                  setExportOpen(false);
+                  setPdfModalOpen(true);
+                }}
                 className="w-full px-4 py-2 text-left text-text-invert hover:bg-bg-highlight
                            flex items-center gap-2 text-sm
-                           focus-visible:outline-hidden focus-visible:bg-bg-highlight"
+                           focus-visible:outline-hidden focus-visible:bg-bg-highlight cursor-pointer"
               >
                 <FileType size={16} />
                 PDF
@@ -346,6 +374,11 @@ export function Navbar() {
         data-testid="image-import-input"
         className="hidden"
         onChange={handleImageSelection}
+      />
+      <PdfExportModal
+        isOpen={pdfModalOpen}
+        onClose={() => setPdfModalOpen(false)}
+        onConfirm={handlePdfExport}
       />
     </nav>
   );
