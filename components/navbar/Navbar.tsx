@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import { importDocumentFile } from "@/lib/import";
 import { getExportFilename, renderHtmlDocument } from "@/lib/export";
+import { sanitizeMarkdownHtml } from "@/lib/sanitize";
 import { PdfExportModal } from "@/components/modals/PdfExportModal";
 import {
   Menu,
@@ -83,7 +84,8 @@ export function Navbar() {
     notify(styled ? "Preparing Styled HTML..." : "Preparing HTML...");
     try {
       const { renderMarkdown } = await import("@/lib/markdown");
-      const html = await renderMarkdown(currentDocument.body);
+      const rawHtml = await renderMarkdown(currentDocument.body);
+      const html = await sanitizeMarkdownHtml(rawHtml);
       const fullHtml = renderHtmlDocument({ title: currentDocument.title, html, styled });
       const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
       triggerDownload(blob, getExportFilename(currentDocument.title, "html"));
@@ -102,12 +104,8 @@ export function Navbar() {
     notify("Opening print dialog...");
     try {
       const { renderMarkdown } = await import("@/lib/markdown");
-      const html = await renderMarkdown(currentDocument.body);
-      const DOMPurify = (await import("dompurify")).default;
-      const cleanHtml = DOMPurify.sanitize(html, {
-        USE_PROFILES: { html: true, mathMl: true, svg: true },
-        ADD_ATTR: ["class"],
-      });
+      const rawHtml = await renderMarkdown(currentDocument.body);
+      const cleanHtml = await sanitizeMarkdownHtml(rawHtml);
 
       const marginMap: Record<string, string> = {
         none: "0",
@@ -154,9 +152,8 @@ export function Navbar() {
 
   const handleInstallApp = useCallback(async () => {
     if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    console.log(`User response to the install prompt: ${outcome}`);
+    await deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
     setDeferredPrompt(null);
   }, [deferredPrompt, setDeferredPrompt]);
 

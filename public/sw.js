@@ -1,4 +1,4 @@
-const CACHE_NAME = "markdown-editor-v1";
+const CACHE_NAME = "markdown-editor-v2";
 const ASSETS_TO_CACHE = [
   "/",
   "/index.html",
@@ -38,31 +38,53 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  const { request } = event;
+
   // Let the browser handle non-GET requests or different origins
-  if (event.request.method !== "GET" || !event.request.url.startsWith(self.location.origin)) {
+  if (request.method !== "GET" || !request.url.startsWith(self.location.origin)) {
     return;
   }
 
+  const url = new URL(request.url);
+  const isHashedAsset = url.pathname.startsWith("/_next/static/");
+
+  if (isHashedAsset) {
+    // Hashed build assets never change contents for a given URL, so serving
+    // from cache first (falling back to network) is always safe.
+    event.respondWith(
+      caches.match(request).then((cachedResponse) => {
+        if (cachedResponse) return cachedResponse;
+        return fetch(request).then((response) => {
+          if (response && response.status === 200 && response.type === "basic") {
+            const responseToCache = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
+  // Everything else (navigations, manifest, favicon) is network-first so a
+  // new deploy is picked up on the very next load instead of being masked by
+  // a stale cached copy; cache is only used as an offline fallback.
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request).then((response) => {
-        // Cache new successful requests dynamically
+    fetch(request)
+      .then((response) => {
         if (response && response.status === 200 && response.type === "basic") {
           const responseToCache = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache));
         }
         return response;
-      }).catch(() => {
-        // Return cached index.html as a fallback for navigation requests if offline
-        if (event.request.mode === "navigate") {
-          return caches.match("/");
-        }
-      });
-    })
+      })
+      .catch(() => {
+        return caches.match(request).then((cachedResponse) => {
+          if (cachedResponse) return cachedResponse;
+          if (request.mode === "navigate") {
+            return caches.match("/");
+          }
+        });
+      })
   );
 });

@@ -5,6 +5,11 @@ import { DEFAULT_DOCUMENT_TITLE } from "@/lib/document";
 import { generateId } from "@/lib/utils";
 import { saveDocumentVersion, deleteDocumentHistory } from "@/lib/history";
 
+export interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 interface AppState {
   // Documents
   documents: Document[];
@@ -23,8 +28,8 @@ interface AppState {
   isDirty: boolean;
   editorScrollPercent: number;
   editorTopLine: number;
-  deferredPrompt: any;
-  setDeferredPrompt: (prompt: any) => void;
+  deferredPrompt: BeforeInstallPromptEvent | null;
+  setDeferredPrompt: (prompt: BeforeInstallPromptEvent | null) => void;
   lastVersionSaveTime: Record<string, number>;
 
   // Document Actions

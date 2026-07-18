@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useStore } from "@/stores/store";
 import { useToast } from "@/components/ui/Toast";
-import { getDocumentHistory } from "@/lib/history";
+import { getDocumentHistory, saveDocumentVersion } from "@/lib/history";
 import { DocumentVersion } from "@/lib/types";
 import { History, X } from "lucide-react";
 
@@ -15,6 +15,7 @@ interface VersionHistoryModalProps {
 export function VersionHistoryModal({ isOpen, onClose }: VersionHistoryModalProps) {
   const currentDocument = useStore((state) => state.currentDocument);
   const updateDocumentBody = useStore((state) => state.updateDocumentBody);
+  const persist = useStore((state) => state.persist);
   const { notify } = useToast();
 
   const [history, setHistory] = useState<DocumentVersion[]>([]);
@@ -55,7 +56,11 @@ export function VersionHistoryModal({ isOpen, onClose }: VersionHistoryModalProp
 
   const handleRestore = () => {
     if (!selectedVersion) return;
+    // Checkpoint the current body before overwriting it, so restoring
+    // doesn't silently discard unsaved work.
+    saveDocumentVersion(currentDocument.id, currentDocument.body, "Before restore");
     updateDocumentBody(selectedVersion.body);
+    persist();
     notify("Document version restored successfully");
     onClose();
   };

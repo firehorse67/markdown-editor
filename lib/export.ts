@@ -76,6 +76,10 @@ const STYLED_EXPORT_CSS = `
   }
 `;
 
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 export function getExportFilename(title: string | undefined, extension: string): string {
   const safeTitle = sanitizeDownloadFilename(title?.trim() || "document");
   return sanitizeDownloadFilename(replaceExtension(safeTitle, extension));
@@ -97,7 +101,7 @@ export function renderHtmlDocument({
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title || "Document"}</title>
+  <title>${escapeHtml(title || "Document")}</title>
   ${styleTag}
 </head>
 <body id="preview">

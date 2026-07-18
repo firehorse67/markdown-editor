@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useStore } from "@/stores/store";
 import { renderMarkdown } from "@/lib/markdown";
+import { sanitizeMarkdownHtml } from "@/lib/sanitize";
 
 export function MarkdownPreview() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -21,27 +22,12 @@ export function MarkdownPreview() {
 
     let cancelled = false;
 
-    Promise.all([renderMarkdown(body), import("dompurify")]).then(
-      ([rawHtml, DOMPurify]) => {
+    renderMarkdown(body)
+      .then(sanitizeMarkdownHtml)
+      .then((clean) => {
         if (cancelled) return;
-
-        const purifier = DOMPurify.default;
-        purifier.addHook("afterSanitizeAttributes", (node) => {
-          if (node.tagName === "A" && node.getAttribute("target")) {
-            node.setAttribute("rel", "noopener noreferrer");
-          }
-        });
-
-        const clean = purifier.sanitize(rawHtml, {
-          USE_PROFILES: { html: true, mathMl: true, svg: true },
-          ADD_ATTR: ["target", "class", "data-line-start", "data-line-end"],
-          FORBID_TAGS: ["script", "style"],
-        });
-
-        purifier.removeHook("afterSanitizeAttributes");
         setSanitizedHtml(clean);
-      }
-    );
+      });
 
     return () => {
       cancelled = true;
@@ -99,7 +85,9 @@ export function MarkdownPreview() {
       mermaid.initialize({
         startOnLoad: false,
         theme: enableNightMode ? "dark" : "default",
-        securityLevel: "loose",
+        // Default ("strict") sanitizes diagram-embedded HTML/click handlers.
+        // Imported documents can contain arbitrary mermaid source, so this
+        // must not be loosened.
       });
 
       mermaidElements.forEach((el) => {

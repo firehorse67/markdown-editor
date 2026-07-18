@@ -42,7 +42,11 @@ function applyLegacyRendererRules(instance: MarkdownIt) {
   instance.renderer.rules.fence = (tokens, idx, options, env, self) => {
     const token = tokens[idx];
     if (token.info.trim() === "mermaid") {
-      return `<div class="mermaid">${token.content}</div>`;
+      // Mermaid's run() reads element.innerHTML and entity-decodes it itself,
+      // so the source must be HTML-escaped here — otherwise diagram text
+      // containing markup (e.g. `A[<img src=x onerror=...>]`) would inject
+      // live HTML into the preview/export before mermaid ever sees it.
+      return `<div class="mermaid">${instance.utils.escapeHtml(token.content)}</div>`;
     }
     if (originalFence) {
       return originalFence(tokens, idx, options, env, self);
