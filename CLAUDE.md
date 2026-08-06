@@ -29,8 +29,11 @@ npm run lint      # Run ESLint
 npm run typecheck # Run tsc --noEmit
 ```
 
-There is currently no automated test suite (no `tests/` directory, no `vitest.config.ts` or
-`playwright.config.ts`). Verify changes manually by running the dev server.
+There is a small Vitest unit suite (`lib/*.test.ts`); run it with `npm run test:unit` (or
+`npx vitest run`). It is zero-config — there is no `vitest.config.ts`, so tests must import via
+relative paths, not the `@/*` alias. There is no Playwright config or `e2e/` specs yet, so
+`npm run test:e2e` (and therefore `npm run test`/`npm run verify`) will fail until a suite is
+added. Also verify changes by running the dev server.
 
 ## Tech Stack
 
@@ -242,10 +245,13 @@ notify('Document saved')
 
 ## Testing
 
-There is no automated test suite in this repo (no `tests/` directory, no `vitest.config.ts`,
-no `playwright.config.ts` — despite `package.json` still listing `vitest`/`@playwright/test`
-scripts, running them will fail until a suite is added). Verify changes by running `npm run
-dev` and exercising the affected flow manually, plus `npm run lint` and `npm run typecheck`.
+There is a Vitest unit suite covering `lib/` utilities (`lib/document.test.ts`,
+`lib/outline.test.ts`); run it with `npm run test:unit` (or `npx vitest run`). It runs
+zero-config, so tests import via relative paths rather than the `@/*` alias. End-to-end tests
+are not set up yet: there is no `playwright.config.ts` or `e2e/` specs, so `npm run test:e2e`
+(and the aggregate `npm run test`/`npm run verify`) will fail until a Playwright suite is added.
+Verify changes with `npm run test:unit`, `npm run lint`, `npm run typecheck`, and by exercising
+the affected flow manually via `npm run dev`.
 
 ## Deployment
 

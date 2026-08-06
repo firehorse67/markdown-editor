@@ -165,7 +165,7 @@ export function Navbar() {
     if (!file) return;
     try {
       const imported = await importDocumentFile(file);
-      createImportedDocument(file.name, imported.body);
+      createImportedDocument(imported.title, imported.body);
       notify(`Imported "${file.name}"`);
     } catch (error) {
       notify(error instanceof Error ? error.message : "Failed to import file");
