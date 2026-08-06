@@ -37,6 +37,7 @@ interface AppState {
   createImportedDocument: (title: string, body: string) => void;
   selectDocument: (id: string) => void;
   deleteDocument: (id: string) => void;
+  reorderDocuments: (sourceId: string, targetId: string) => void;
   updateDocumentBody: (body: string) => void;
   updateDocumentTitle: (title: string) => void;
   setEditorInstance: (editor: Monaco.editor.IStandaloneCodeEditor | null) => void;
@@ -137,6 +138,20 @@ export const useStore = create<AppState>((set, get) => ({
     deleteDocumentHistory(id);
 
     set({ documents: filtered, currentDocument: newCurrent });
+    get().persist();
+  },
+
+  reorderDocuments: (sourceId: string, targetId: string) => {
+    if (sourceId === targetId) return;
+    const docs = [...get().documents];
+    const from = docs.findIndex((d) => d.id === sourceId);
+    const to = docs.findIndex((d) => d.id === targetId);
+    if (from === -1 || to === -1) return;
+
+    const [moved] = docs.splice(from, 1);
+    docs.splice(to, 0, moved);
+
+    set({ documents: docs });
     get().persist();
   },
 

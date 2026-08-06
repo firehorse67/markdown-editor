@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { FileType, X } from "lucide-react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 interface PdfExportModalProps {
   isOpen: boolean;
@@ -19,6 +20,9 @@ export function PdfExportModal({ isOpen, onClose, onConfirm }: PdfExportModalPro
   const [margin, setMargin] = useState("normal");
 
   const exportButtonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(isOpen, panelRef);
 
   // Focus the export button when modal opens
   useEffect(() => {
@@ -66,7 +70,7 @@ export function PdfExportModal({ isOpen, onClose, onConfirm }: PdfExportModalPro
       />
 
       {/* Modal */}
-      <div className="relative bg-bg-navbar border border-border-settings rounded-lg shadow-xl w-full max-w-md p-6 overflow-hidden">
+      <div ref={panelRef} className="relative bg-bg-navbar border border-border-settings rounded-lg shadow-xl w-full max-w-md p-6 overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border-settings mb-6">
           <div className="flex items-center gap-2 text-text-invert">

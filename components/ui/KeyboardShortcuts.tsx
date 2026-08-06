@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 interface KeyboardShortcutsProps {
   isOpen: boolean;
@@ -38,6 +39,9 @@ const SHORTCUT_GROUPS = [
 
 export function KeyboardShortcuts({ isOpen, onClose }: KeyboardShortcutsProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(isOpen, panelRef);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -66,7 +70,7 @@ export function KeyboardShortcuts({ isOpen, onClose }: KeyboardShortcutsProps) {
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative bg-bg-navbar rounded-lg shadow-xl p-6 w-96 animate-fade-in">
+      <div ref={panelRef} className="relative bg-bg-navbar rounded-lg shadow-xl p-6 w-96 animate-fade-in">
         <div className="flex items-center justify-between mb-4">
           <h2 id="shortcuts-title" className="text-text-invert font-semibold">
             Keyboard Shortcuts

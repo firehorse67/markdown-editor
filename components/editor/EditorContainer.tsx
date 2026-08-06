@@ -90,7 +90,7 @@ function EditorContent() {
 
       try {
         const imported = await importDocumentFile(file);
-        createImportedDocument(file.name, imported.body);
+        createImportedDocument(imported.title, imported.body);
         notify(`Imported "${file.name}"`);
       } catch (error) {
         notify(
@@ -161,6 +161,9 @@ function EditorContent() {
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
+      // Legacy engines only show the confirmation prompt when returnValue is
+      // set; modern browsers honor preventDefault alone but tolerate this.
+      e.returnValue = "";
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);

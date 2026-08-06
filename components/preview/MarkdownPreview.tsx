@@ -62,7 +62,13 @@ export function MarkdownPreview() {
         }
       }
 
-      container.scrollTop = target.offsetTop;
+      // Use rect deltas rather than offsetTop: the container is position:static,
+      // so an anchor's offsetTop is measured from the nearest positioned
+      // ancestor (the outer layout wrapper), not the scroll container's content
+      // origin — which would overshoot by the navbar/title-bar height.
+      const containerRect = container.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      container.scrollTop += targetRect.top - containerRect.top;
       return;
     }
 
