@@ -5,7 +5,7 @@ import { useStore } from "@/stores/store";
 import { useToast } from "@/components/ui/Toast";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import { importDocumentFile } from "@/lib/import";
-import { getExportFilename, renderHtmlDocument } from "@/lib/export";
+import { buildExportStyleContent, getExportFilename, renderHtmlDocument } from "@/lib/export";
 import { sanitizeMarkdownHtml } from "@/lib/sanitize";
 import { PdfExportModal } from "@/components/modals/PdfExportModal";
 import {
@@ -86,7 +86,8 @@ export function Navbar() {
       const { renderMarkdown } = await import("@/lib/markdown");
       const rawHtml = await renderMarkdown(currentDocument.body);
       const html = await sanitizeMarkdownHtml(rawHtml);
-      const fullHtml = renderHtmlDocument({ title: currentDocument.title, html, styled });
+      const styleContent = await buildExportStyleContent(html, styled);
+      const fullHtml = renderHtmlDocument({ title: currentDocument.title, html, styleContent });
       const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
       triggerDownload(blob, getExportFilename(currentDocument.title, "html"));
       notify(styled ? "Exported as Styled HTML" : "Exported as HTML");
@@ -124,7 +125,8 @@ export function Navbar() {
         </style>
       `;
 
-      const fullHtml = renderHtmlDocument({ title: currentDocument.title, html: cleanHtml, styled: true });
+      const styleContent = await buildExportStyleContent(cleanHtml, true);
+      const fullHtml = renderHtmlDocument({ title: currentDocument.title, html: cleanHtml, styleContent });
       const styledHtml = fullHtml.replace("</head>", `${layoutStyles}</head>`);
       const printHtml = styledHtml.replace(
         "</body>",

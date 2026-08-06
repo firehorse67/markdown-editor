@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { AlertTriangle } from "lucide-react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 interface DeleteConfirmModalProps {
   isOpen: boolean;
@@ -17,8 +18,11 @@ export function DeleteConfirmModal({
   documentTitle,
 }: DeleteConfirmModalProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  // Handle Escape key and focus trap
+  useFocusTrap(isOpen, panelRef);
+
+  // Handle Escape key
   useEffect(() => {
     if (!isOpen) return;
 
@@ -55,7 +59,7 @@ export function DeleteConfirmModal({
       />
 
       {/* Modal */}
-      <div className="relative bg-bg-navbar rounded-lg shadow-xl w-full max-w-sm p-6">
+      <div ref={panelRef} className="relative bg-bg-navbar rounded-lg shadow-xl w-full max-w-sm p-6">
         <div className="flex flex-col items-center text-center">
           <div className="size-12 rounded-full bg-red-600/20 flex items-center justify-center mb-4">
             <AlertTriangle size={24} className="text-red-500" />

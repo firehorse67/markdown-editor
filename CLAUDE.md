@@ -177,11 +177,23 @@ const store = useStore()
 
 ### Custom Hooks
 
-- `hooks/useImageUpload.ts` is currently the only custom hook — it validates/encodes image
-  files as base64 data URLs (there is no image hosting; images are embedded inline in the
-  markdown) and wires up both explicit upload and clipboard-paste flows
+- `hooks/useImageUpload.ts` validates/encodes image files as base64 data URLs (there is no
+  image hosting; images are embedded inline in the markdown) and wires up both explicit upload
+  and clipboard-paste flows
+- `hooks/useFocusTrap.ts` constrains keyboard focus to an open modal and restores focus to the
+  previously-focused element on close. Modals keep their own initial-focus + Escape handling;
+  the hook only adds Tab cycling. Pass it the dialog panel's ref and an `active` boolean.
 
 ## Security Guidelines
+
+### Self-contained exports
+- HTML/PDF export CSS is bundled from the local `highlight.js` and `katex` packages — **no
+  third-party (cdnjs) requests**. `lib/export-highlight-css.ts` and `lib/export-katex-css.ts`
+  (KaTeX woff2 fonts inlined as data URIs) are **generated**; regenerate with
+  `node scripts/build-export-styles.mjs` after upgrading either package, and do not hand-edit
+  them. The KaTeX stylesheet is dynamically imported in `lib/export.ts` (`buildExportStyleContent`)
+  and only included when the document actually contains math, so it stays code-split out of the
+  main app bundle.
 
 ### XSS Prevention
 - **Always** sanitize rendered markdown HTML with DOMPurify before using

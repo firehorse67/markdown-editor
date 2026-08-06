@@ -1,9 +1,7 @@
 import { replaceExtension, sanitizeDownloadFilename } from "@/lib/document";
+import { HIGHLIGHT_EXPORT_CSS } from "@/lib/export-highlight-css";
 
 const STYLED_EXPORT_CSS = `
-  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.47/katex.min.css");
-  @import url("https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css");
-
   body {
     font-family: Georgia, Cambria, serif;
     font-size: 14px;
@@ -85,16 +83,45 @@ export function getExportFilename(title: string | undefined, extension: string):
   return sanitizeDownloadFilename(replaceExtension(safeTitle, extension));
 }
 
+/**
+ * Builds the CSS to inline into an exported document. Everything is sourced
+ * from the app's own bundle — no third-party (cdnjs) requests — so exports are
+ * portable and private. The heavy KaTeX stylesheet (fonts inlined as data URIs)
+ * is dynamically imported and only included when the rendered HTML actually
+ * contains math, keeping non-math exports small.
+ */
+export async function buildExportStyleContent(
+  html: string,
+  styled?: boolean
+): Promise<string> {
+  if (!styled) return "";
+
+  let css = STYLED_EXPORT_CSS;
+
+  // highlight.js emits `hljs-*` token classes only when a language was matched.
+  if (/\bhljs-/.test(html)) {
+    css += HIGHLIGHT_EXPORT_CSS;
+  }
+
+  // KaTeX wraps rendered math in elements with the `katex` class.
+  if (/class="[^"]*\bkatex\b/.test(html)) {
+    const { KATEX_EXPORT_CSS } = await import("@/lib/export-katex-css");
+    css += KATEX_EXPORT_CSS;
+  }
+
+  return css;
+}
+
 export function renderHtmlDocument({
   title,
   html,
-  styled,
+  styleContent,
 }: {
   title?: string;
   html: string;
-  styled?: boolean;
+  styleContent?: string;
 }): string {
-  const styleTag = styled ? `<style>${STYLED_EXPORT_CSS}</style>` : "";
+  const styleTag = styleContent ? `<style>${styleContent}</style>` : "";
 
   return `<!DOCTYPE html>
 <html lang="en">

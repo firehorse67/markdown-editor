@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useStore } from "@/stores/store";
 import { X } from "lucide-react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 export function SettingsModal() {
   const settingsOpen = useStore((state) => state.settingsOpen);
@@ -10,6 +11,9 @@ export function SettingsModal() {
   const toggleSettings = useStore((state) => state.toggleSettings);
   const updateSettings = useStore((state) => state.updateSettings);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(settingsOpen, panelRef);
 
   // Handle Escape key
   useEffect(() => {
@@ -37,6 +41,8 @@ export function SettingsModal() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-title"
+      aria-hidden={!settingsOpen}
+      inert={!settingsOpen}
     >
       <div
         className="absolute inset-0 bg-black/50"
@@ -45,6 +51,7 @@ export function SettingsModal() {
       />
 
       <div
+        ref={panelRef}
         className={`absolute right-0 top-0 h-full w-80 bg-bg-navbar shadow-xl
                     transition-transform duration-300
                     ${settingsOpen ? "translate-x-0" : "translate-x-full"}`}
