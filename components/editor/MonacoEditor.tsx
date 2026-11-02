@@ -2,6 +2,8 @@
 
 import { useRef, useState, useCallback, useEffect, useMemo } from "react";
 import Editor, { OnMount, OnChange } from "@monaco-editor/react";
+// Side effect: point the loader at the bundled Monaco instead of the jsdelivr CDN.
+import "@/lib/monaco-setup";
 import type * as Monaco from "monaco-editor";
 import { useStore } from "@/stores/store";
 import { countDocumentStats } from "@/lib/document";
