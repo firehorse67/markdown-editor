@@ -2,7 +2,7 @@
 
 A personal markdown editor for creating files for apps and AI workflows. Hosted at [markdown.goreythings.com](https://markdown.goreythings.com).
 
-A Next.js 14 markdown editor with Monaco (VS Code) editing engine and live preview.
+A Next.js 16 markdown editor with Monaco (VS Code) editing engine and live preview.
 
 ## Changes from upstream
 
@@ -16,7 +16,8 @@ A Next.js 14 markdown editor with Monaco (VS Code) editing engine and live previ
 
 ## Features
 
-- Monaco editor (VS Code engine) with Vim/Emacs keybindings
+- Monaco editor (VS Code engine), self-hosted, with optional Vim keybindings
+- Works offline as an installable PWA (no CDN dependencies)
 - Live split-pane markdown preview
 - Import: `.md`, `.txt`, `.html`, `.pdf`, `.json`
 - Export: Markdown, HTML, Styled HTML, PDF (print dialog), JSON
@@ -44,13 +45,24 @@ Open [http://localhost:3000](http://localhost:3000).
 npm run build
 ```
 
-Outputs a static site to `out/`. Upload the contents of `out/` to any static host.
+Outputs a static site to `out/`, including `out/.htaccess` (Apache: password protection,
+security headers, caching).
+
+To deploy to DreamHost (needs `lftp`; on Fedora: `sudo dnf install lftp`):
+
+```bash
+DEPLOY_HOST=<your-sftp-host> scripts/deploy.sh
+```
+
+This builds and mirrors `out/` to the server over SFTP, deleting stale files but never touching
+the server's `.htpasswd`. Upload the whole build together: a partial upload leaves the page
+blank.
 
 ## Tech stack
 
 | Layer     | Technology   |
 |-----------|--------------|
-| Framework | Next.js 14   |
+| Framework | Next.js 16   |
 | Editor    | Monaco       |
 | Styling   | Tailwind CSS |
 | State     | Zustand      |

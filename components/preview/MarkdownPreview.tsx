@@ -5,6 +5,9 @@ import { useStore } from "@/stores/store";
 import { renderMarkdown } from "@/lib/markdown";
 import { sanitizeMarkdownHtml } from "@/lib/sanitize";
 
+// Serializes Mermaid renders across effect runs (see the Mermaid effect below).
+let mermaidQueue: Promise<void> = Promise.resolve();
+
 export function MarkdownPreview() {
   const containerRef = useRef<HTMLDivElement>(null);
   const currentDocument = useStore((state) => state.currentDocument);
@@ -79,13 +82,18 @@ export function MarkdownPreview() {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-
-    const mermaidElements = container.querySelectorAll(".mermaid");
-    if (mermaidElements.length === 0) return;
+    if (!container.querySelector(".mermaid")) return;
 
     let active = true;
 
-    import("mermaid").then(({ default: mermaid }) => {
+    // Mermaid's renderer is not reentrant (diagram data lives in module-level
+    // state, and IDs are time-based), so overlapping mermaid.run() calls —
+    // one per keystroke while typing — corrupt each other and throw. Queue
+    // renders one at a time; a queued render whose preview has since been
+    // replaced is skipped, so a burst of keystrokes collapses to one render.
+    mermaidQueue = mermaidQueue.then(async () => {
+      if (!active) return;
+      const { default: mermaid } = await import("mermaid");
       if (!active) return;
 
       mermaid.initialize({
@@ -96,15 +104,13 @@ export function MarkdownPreview() {
         // must not be loosened.
       });
 
-      mermaidElements.forEach((el) => {
-        el.removeAttribute("data-processed");
-      });
+      const nodes = Array.from(container.querySelectorAll<HTMLElement>(".mermaid"));
+      nodes.forEach((el) => el.removeAttribute("data-processed"));
 
-      mermaid.run({
-        nodes: Array.from(mermaidElements) as HTMLElement[],
-      }).catch((err) => {
-        console.error("Mermaid rendering failed:", err);
-      });
+      await mermaid.run({ nodes });
+    }).catch((err) => {
+      // Swallowing here also keeps the queue alive for the next render.
+      if (active) console.error("Mermaid rendering failed:", err);
     });
 
     return () => {

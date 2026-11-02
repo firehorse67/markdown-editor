@@ -57,12 +57,3 @@ declare module "markdown-it-texmath" {
   const plugin: MarkdownIt.PluginWithOptions<TexmathOptions>;
   export default plugin;
 }
-
-declare module "markdown-it-toc" {
-  import MarkdownIt from "markdown-it";
-
-  type TocOptions = Record<string, unknown>;
-
-  const plugin: MarkdownIt.PluginWithOptions<TocOptions>;
-  export default plugin;
-}

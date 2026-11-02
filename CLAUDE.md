@@ -15,7 +15,7 @@
 
 # Markdown Editor - CLAUDE.md
 
-> Personal, fully static Markdown editor built with Next.js 14.
+> Personal, fully static Markdown editor built with Next.js 16.
 > There is no server/backend: `next.config.mjs` sets `output: "export"`, so this
 > ships as a static site and there are no API routes.
 
@@ -39,14 +39,14 @@ added. Also verify changes by running the dev server.
 
 | Category | Technology | Version |
 |----------|------------|---------|
-| Framework | Next.js (App Router, static export) | 14.2.35 |
+| Framework | Next.js (App Router, static export) | 16.2.x |
 | Language | TypeScript (strict) | 5.x |
-| UI | React | 18.x |
-| Styling | Tailwind CSS | 3.4.1 |
-| State | Zustand | 5.0.10 |
-| Editor | Monaco Editor | 4.7.0 |
+| UI | React | 19.x |
+| Styling | Tailwind CSS | 4.x |
+| State | Zustand | 5.0.x |
+| Editor | Monaco Editor (self-hosted, via `@monaco-editor/react` 4.7) | 0.55.1 (pinned) |
 | Icons | Lucide React | 0.562.0 |
-| Markdown | markdown-it + plugins | 14.1.0 |
+| Markdown | markdown-it + plugins | 14.3.x |
 
 ## Architecture Overview
 
@@ -195,6 +195,17 @@ const store = useStore()
   and only included when the document actually contains math, so it stays code-split out of the
   main app bundle.
 
+### Content Security Policy — no third-party origins
+- `public/.htaccess` sends a strict CSP: `script-src 'self' 'unsafe-inline'` (no
+  `'unsafe-eval'`), `connect-src 'self'`, `worker-src 'self'`, no CDN hosts. Everything — Monaco,
+  its worker, fonts, export styles — is served from the site's own origin. Don't add code that
+  loads scripts/styles/fonts from a CDN or uses `eval`/`new Function`; it will be blocked in
+  production (but not in `npm run dev`, which doesn't use `.htaccess`). If something genuinely
+  needs another origin, update the CSP in the same change.
+- `'unsafe-inline'` scripts can't be dropped: Next's static export emits inline bootstrap
+  scripts, and PDF export prints via an inline script in a blob: window.
+- `img-src` allows `https:` so markdown can embed external images.
+
 ### XSS Prevention
 - **Always** sanitize rendered markdown HTML with DOMPurify before using
   `dangerouslySetInnerHTML` — see `components/preview/MarkdownPreview.tsx`
@@ -267,8 +278,23 @@ the affected flow manually via `npm run dev`.
 
 ## Deployment
 
-- **Platform**: Vercel, or any static host — `npm run build` outputs a static site to `out/`
-  (no server required, since `next.config.mjs` sets `output: "export"`)
+- **Platform**: DreamHost shared hosting (Apache), at markdown.goreythings.com. `npm run build`
+  outputs a static site to `out/` (`next.config.mjs` sets `output: "export"`).
+- **Deploy**: `DEPLOY_HOST=<sftp-host> scripts/deploy.sh` — builds, then mirrors `out/` over
+  SFTP with `lftp` (`--delete` clears stale hashed chunks). Never deploy by partial drag-and-drop:
+  `index.html` and `_next/` must come from the same build or the page loads blank with chunk 404s.
+- **Private site**: `public/.htaccess` is copied into `out/` and deployed; it is the source of
+  truth for the web root and carries the HTTP Basic Auth config. The password file
+  (`.htpasswd`) lives **only on the server** — never commit it; `deploy.sh` excludes it so it is
+  neither overwritten nor deleted, and refuses to deploy an `.htaccess` without Basic Auth.
+  Don't toggle "Password protection" in the DreamHost panel: it regenerates `.htaccess` and
+  would wipe the headers/CSP.
+- **Auth is HTTPS-only** in `.htaccess` (`<If "%{HTTPS} == 'on'">`): Apache checks auth before
+  `.htaccess` rewrites, so applying auth to http:// requests would send the password in
+  cleartext before the HTTPS redirect. The PWA manifest + icons bypass auth because browsers
+  fetch them without credentials.
+- **Caching**: `/_next/static/` (content-hashed) is cached for a year; everything else is
+  `no-cache` (revalidated), because those filenames don't change between deploys.
 - **Environment**: `NEXT_PUBLIC_APP_URL` (or `NEXT_PUBLIC_BASE_URL`) is optional, used only for
   `metadataBase`; there are no other required environment variables
 
@@ -280,7 +306,27 @@ the affected flow manually via `npm run dev`.
 
 ### Monaco Editor Issues
 - Monaco is loaded client-side only via dynamic import
-- Ensure `@monaco-editor/react` is imported in client components
+- Monaco is **self-hosted**, not loaded from `@monaco-editor/react`'s default jsdelivr CDN:
+  `lib/monaco-setup.ts` (imported by `MonacoEditor.tsx`) points the loader at the bundled
+  `monaco-editor` ESM build. Its editor worker is pre-bundled by
+  `scripts/build-monaco-worker.mjs` into `public/monaco/editor.worker.js` (gitignored; runs
+  automatically on `predev`/`prebuild` — run it manually if you use `next dev` directly).
+  Turbopack copies `new Worker(new URL(...))` targets as raw files instead of bundling them,
+  which is why the worker is built separately.
+- `monaco-editor` is pinned to an exact version: `monaco-vim` deep-imports Monaco internals and
+  broke on 0.56. Upgrade both together and test Vim mode.
+
+### Mermaid
+- Mermaid's renderer is not reentrant; `MarkdownPreview.tsx` queues renders one at a time
+  (overlapping `mermaid.run()` calls while typing throw `getAttribute` of null). Keep renders
+  going through that queue.
+- `package.json` `overrides` force `mermaid` and `markdown-it-texmath` to use the app's KaTeX
+  (their own ranges only allow versions with a known advisory), so only one KaTeX ships.
+
+### Known issue
+- An intermittent React #418 hydration warning appears occasionally in production builds only
+  (also present before the Monaco/CSP changes; not reproducible in `next dev`). React recovers
+  by client-rendering and the app works normally.
 
 ## Key Files Reference
 
@@ -293,6 +339,9 @@ the affected flow manually via `npm run dev`.
 | `components/editor/EditorContainer.tsx` | Main app shell |
 | `lib/markdown.ts` | markdown-it setup + plugin registration |
 | `lib/export.ts` | HTML/PDF export document rendering |
+| `lib/monaco-setup.ts` | Self-hosted Monaco loader + worker config |
+| `public/.htaccess` | Apache: Basic Auth (HTTPS-only), CSP/security headers, caching, MIME types |
+| `scripts/deploy.sh` | Build + SFTP mirror to DreamHost (protects `.htpasswd`) |
 | `lib/import.ts` | File import (md/html/pdf/json -> markdown) |
 
 ## Design Context

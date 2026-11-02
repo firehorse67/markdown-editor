@@ -1,8 +1,9 @@
-declare module "markdown-it-toc" {
-  import MarkdownIt from "markdown-it";
-
-  export default function markdownItToc(md: MarkdownIt): void;
+// Deep ESM entry points of the self-hosted Monaco build (lib/monaco-setup.ts).
+// edcore.main.js re-exports the same API surface as the package root.
+declare module "monaco-editor/esm/vs/editor/edcore.main.js" {
+  export * from "monaco-editor";
 }
+declare module "monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution.js";
 
 declare module "markdown-it-texmath" {
   import MarkdownIt from "markdown-it";

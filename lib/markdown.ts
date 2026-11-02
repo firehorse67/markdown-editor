@@ -88,7 +88,6 @@ async function getMarkdownRenderer(): Promise<MarkdownIt> {
     { default: markdownItSub },
     { default: markdownItSup },
     { default: markdownItTexmath },
-    { default: markdownItToc },
     { default: hljs },
     { default: katex },
   ] = await Promise.all([
@@ -102,7 +101,6 @@ async function getMarkdownRenderer(): Promise<MarkdownIt> {
     import("markdown-it-sub"),
     import("markdown-it-sup"),
     import("markdown-it-texmath"),
-    import("markdown-it-toc"),
     import("highlight.js"),
     import("katex"),
   ]);
@@ -125,7 +123,6 @@ async function getMarkdownRenderer(): Promise<MarkdownIt> {
       return "";
     },
   })
-    .use(markdownItToc)
     .use(markdownItAbbr)
     .use(markdownItCheckbox)
     .use(markdownItDeflist)
