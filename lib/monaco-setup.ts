@@ -21,9 +21,10 @@ if (typeof self !== "undefined") {
   self.MonacoEnvironment = {
     // Markdown has no language service, so the generic editor worker (diffing,
     // link detection, word completion) is the only one ever requested.
-    // Pre-bundled by scripts/build-monaco-worker.mjs (runs on predev/prebuild).
     getWorker() {
-      return new Worker("/monaco/editor.worker.js");
+      return new Worker(new URL("./monaco.worker.ts", import.meta.url), {
+        type: "module",
+      });
     },
   };
 }
