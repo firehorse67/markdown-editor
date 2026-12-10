@@ -65,7 +65,7 @@ AddType font/woff2 .woff2
 # 4. Caching
 # ---------------------------------------------------------------------------
 # Default: always revalidate (cheap 304s via ETag). Covers index.html, sw.js,
-# site.webmanifest, the __next*.txt payloads and /monaco/editor.worker.js —
+# site.webmanifest and the __next*.txt payloads —
 # files whose names don't change between deploys, so they must never go stale.
 # Content-hashed build output under /_next/static/ can be cached for a year.
 <IfModule mod_headers.c>

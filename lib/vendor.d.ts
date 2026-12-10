@@ -34,3 +34,4 @@ declare module "turndown" {
     turndown(input: string | Node): string;
   }
 }
+declare module "monaco-editor/esm/vs/editor/editor.worker.js";

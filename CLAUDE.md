@@ -39,7 +39,7 @@ added. Also verify changes by running the dev server.
 
 | Category | Technology | Version |
 |----------|------------|---------|
-| Framework | Next.js (App Router, static export) | 16.2.x |
+| Framework | Next.js (App Router, static export) | 16.5.x |
 | Language | TypeScript (strict) | 5.x |
 | UI | React | 19.x |
 | Styling | Tailwind CSS | 4.x |
@@ -308,13 +308,14 @@ the affected flow manually via `npm run dev`.
 - Monaco is loaded client-side only via dynamic import
 - Monaco is **self-hosted**, not loaded from `@monaco-editor/react`'s default jsdelivr CDN:
   `lib/monaco-setup.ts` (imported by `MonacoEditor.tsx`) points the loader at the bundled
-  `monaco-editor` ESM build. Its editor worker is pre-bundled by
-  `scripts/build-monaco-worker.mjs` into `public/monaco/editor.worker.js` (gitignored; runs
-  automatically on `predev`/`prebuild` — run it manually if you use `next dev` directly).
-  Turbopack copies `new Worker(new URL(...))` targets as raw files instead of bundling them,
-  which is why the worker is built separately.
-- `monaco-editor` is pinned to an exact version: `monaco-vim` deep-imports Monaco internals and
-  broke on 0.56. Upgrade both together and test Vim mode.
+  `monaco-editor` ESM build. Its editor worker (`lib/monaco.worker.ts`) is bundled by Turbopack
+  through `new Worker(new URL("./monaco.worker.ts", import.meta.url))`. This needs Next ≥ 16.5:
+  earlier Turbopack copied worker targets as raw, unbundled files.
+- `monaco-editor` is pinned to an exact version: `monaco-vim` deep-imports
+  `monaco-editor/esm/vs/editor/editor.api`, and 0.56+ changed the package's export map, which
+  breaks that import. Upgrade both together and test Vim mode. Monaco vendors its own copy of
+  DOMPurify (3.2.7 in 0.55.1, still a flagged 3.4.17 in 0.58), which `npm audit` reports; Monaco
+  only uses it for its own hover/widget markdown, which this app never feeds content.
 
 ### Mermaid
 - Mermaid's renderer is not reentrant; `MarkdownPreview.tsx` queues renders one at a time
@@ -323,10 +324,12 @@ the affected flow manually via `npm run dev`.
 - `package.json` `overrides` force `mermaid` and `markdown-it-texmath` to use the app's KaTeX
   (their own ranges only allow versions with a known advisory), so only one KaTeX ships.
 
-### Known issue
-- An intermittent React #418 hydration warning appears occasionally in production builds only
-  (also present before the Monaco/CSP changes; not reproducible in `next dev`). React recovers
-  by client-rendering and the app works normally.
+### Don't post-process build output
+- Never reformat or rewrite `out/*.html` after `next build` (the build script used to run
+  Prettier over `out/index.html`). React hydrates against that exact server-rendered markup;
+  reformatting changes its whitespace text nodes, causing React error #418 (hydration mismatch)
+  on page load. Prettier 3 also skips `out/` by default because `.gitignore` lists it, so a
+  manual check can misleadingly look clean.
 
 ## Key Files Reference
 
