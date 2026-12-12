@@ -16,10 +16,6 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://markdown.goreyapps.com",
   },
-  robots: {
-    index: false,
-    follow: false,
-  },
   icons: {
     icon: "/favicon.ico",
     apple: "/apple-touch-icon.png",
