@@ -1,0 +1,21 @@
+# Response headers for Cloudflare hosting (copied into out/ by the build). `npm run dev` ignores
+# this file; `npx wrangler dev` applies it.
+#
+# Everything (including Monaco and its worker) is served from this origin. 'unsafe-inline'
+# scripts are still required: Next's static export emits inline bootstrap scripts, and PDF export
+# prints via an inline script. img-src allows https: so markdown can embed external images.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Built files have the content's hash in their names, so they never change.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The service worker must always be checked for a new version.
+/sw.js
+  Cache-Control: no-cache

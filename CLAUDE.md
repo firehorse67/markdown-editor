@@ -196,11 +196,11 @@ const store = useStore()
   main app bundle.
 
 ### Content Security Policy — no third-party origins
-- `public/.htaccess` sends a strict CSP: `script-src 'self' 'unsafe-inline'` (no
+- `public/_headers` sends a strict CSP: `script-src 'self' 'unsafe-inline'` (no
   `'unsafe-eval'`), `connect-src 'self'`, `worker-src 'self'`, no CDN hosts. Everything — Monaco,
   its worker, fonts, export styles — is served from the site's own origin. Don't add code that
   loads scripts/styles/fonts from a CDN or uses `eval`/`new Function`; it will be blocked in
-  production (but not in `npm run dev`, which doesn't use `.htaccess`). If something genuinely
+  production (but not in `npm run dev`, which ignores `_headers`; `npx wrangler dev` applies it). If something genuinely
   needs another origin, update the CSP in the same change.
 - `'unsafe-inline'` scripts can't be dropped: Next's static export emits inline bootstrap
   scripts, and PDF export prints via an inline script in a blob: window.
@@ -278,23 +278,22 @@ the affected flow manually via `npm run dev`.
 
 ## Deployment
 
-- **Platform**: DreamHost shared hosting (Apache), at markdown.goreythings.com. `npm run build`
-  outputs a static site to `out/` (`next.config.mjs` sets `output: "export"`).
-- **Deploy**: `DEPLOY_HOST=<sftp-host> scripts/deploy.sh` — builds, then mirrors `out/` over
-  SFTP with `lftp` (`--delete` clears stale hashed chunks). Never deploy by partial drag-and-drop:
-  `index.html` and `_next/` must come from the same build or the page loads blank with chunk 404s.
-- **Private site**: `public/.htaccess` is copied into `out/` and deployed; it is the source of
-  truth for the web root and carries the HTTP Basic Auth config. The password file
-  (`.htpasswd`) lives **only on the server** — never commit it; `deploy.sh` excludes it so it is
-  neither overwritten nor deleted, and refuses to deploy an `.htaccess` without Basic Auth.
-  Don't toggle "Password protection" in the DreamHost panel: it regenerates `.htaccess` and
-  would wipe the headers/CSP.
-- **Auth is HTTPS-only** in `.htaccess` (`<If "%{HTTPS} == 'on'">`): Apache checks auth before
-  `.htaccess` rewrites, so applying auth to http:// requests would send the password in
-  cleartext before the HTTPS redirect. The PWA manifest + icons bypass auth because browsers
-  fetch them without credentials.
-- **Caching**: `/_next/static/` (content-hashed) is cached for a year; everything else is
-  `no-cache` (revalidated), because those filenames don't change between deploys.
+- **Platform**: Cloudflare Workers static assets (Worker `markdown`), public at
+  https://markdown.goreyapps.com. `npm run build` outputs a static site to `out/`
+  (`next.config.mjs` sets `output: "export"`); `wrangler.jsonc` serves `out/` with no server code.
+- **Deploy**: Cloudflare builds and deploys every push to `main` from GitHub (build command
+  `npm run build`, deploy command `npx wrangler deploy`). Each pull request gets a preview at
+  `<branch>.markdown.goreyapps.com`, which asks for a Cloudflare sign-in (Access, "Previews
+  only"); the main site stays public. Test locally with `npm run build && npx wrangler dev`.
+- **Headers**: `public/_headers` (copied into `out/`) sets the CSP and security headers, and the
+  caching: `/_next/static/*` (content-hashed) is cached for a year and `/sw.js` is `no-cache`;
+  everything else gets Cloudflare's default `max-age=0, must-revalidate`, because those
+  filenames don't change between deploys.
+- **Routing**: `html_handling: "auto-trailing-slash"` redirects `/index.html` to `/`, and
+  unknown paths get `out/404.html` with a 404 status (`not_found_handling: "404-page"`).
+- **Service worker**: `public/sw.js` must never cache a redirected response (`isCacheable`):
+  browsers refuse to answer a navigation with one, which breaks offline loads. Bump
+  `CACHE_NAME` when changing its caching rules.
 - **Environment**: `NEXT_PUBLIC_APP_URL` (or `NEXT_PUBLIC_BASE_URL`) is optional, used only for
   `metadataBase`; there are no other required environment variables
 
@@ -343,8 +342,8 @@ the affected flow manually via `npm run dev`.
 | `lib/markdown.ts` | markdown-it setup + plugin registration |
 | `lib/export.ts` | HTML/PDF export document rendering |
 | `lib/monaco-setup.ts` | Self-hosted Monaco loader + worker config |
-| `public/.htaccess` | Apache: Basic Auth (HTTPS-only), CSP/security headers, caching, MIME types |
-| `scripts/deploy.sh` | Build + SFTP mirror to DreamHost (protects `.htpasswd`) |
+| `wrangler.jsonc` | Cloudflare Workers static-asset settings (serves `out/`) |
+| `public/_headers` | CSP/security headers and caching on Cloudflare |
 | `lib/import.ts` | File import (md/html/pdf/json -> markdown) |
 
 ## Design Context
