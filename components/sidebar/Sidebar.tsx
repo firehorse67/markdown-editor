@@ -171,6 +171,15 @@ export function Sidebar() {
             <History size={18} className="text-plum" />
             Version History
           </button>
+          <p className="pt-1 text-center text-xs text-text-muted">
+            More apps:{" "}
+            <a
+              href="https://goreyapps.com/"
+              className="text-plum hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-plum rounded"
+            >
+              Gorey Apps
+            </a>
+          </p>
         </div>
       </aside>
 
