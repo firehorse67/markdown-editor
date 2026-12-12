@@ -1,13 +1,13 @@
 # Markdown Editor
 
-A personal markdown editor for creating files for apps and AI workflows. Hosted at [markdown.goreythings.com](https://markdown.goreythings.com).
+A personal markdown editor for creating files for apps and AI workflows. Hosted at [markdown.goreyapps.com](https://markdown.goreyapps.com).
 
 A Next.js 16 markdown editor with Monaco (VS Code) editing engine and live preview.
 
 ## Changes from upstream
 
 - Removed all cloud sync integrations (GitHub, Dropbox, Google Drive, OneDrive, Bitbucket)
-- Converted to fully static export for shared hosting (no Node.js required at runtime)
+- Converted to fully static export (no server code at runtime)
 - All export and import processing moved client-side (no server API calls)
 - Added PDF import via pdf.js (client-side text extraction)
 - Added JSON import and export (`{ title, content }` format)
@@ -27,7 +27,7 @@ A Next.js 16 markdown editor with Monaco (VS Code) editing engine and live previ
 
 ## Requirements
 
-- Node.js 18+
+- Node.js 24 (see `.node-version`)
 - npm
 
 ## Local development
@@ -45,18 +45,19 @@ Open [http://localhost:3000](http://localhost:3000).
 npm run build
 ```
 
-Outputs a static site to `out/`, including `out/.htaccess` (Apache: password protection,
-security headers, caching).
-
-To deploy to DreamHost (needs `lftp`; on Fedora: `sudo dnf install lftp`):
+Outputs a static site to `out/`. It's hosted on Cloudflare Workers as static files
+(`wrangler.jsonc`), with security and caching headers in `public/_headers`. To try the build
+the way Cloudflare serves it:
 
 ```bash
-DEPLOY_HOST=<your-sftp-host> scripts/deploy.sh
+npx wrangler dev
 ```
 
-This builds and mirrors `out/` to the server over SFTP, deleting stale files but never touching
-the server's `.htpasswd`. Upload the whole build together: a partial upload leaves the page
-blank.
+Cloudflare builds and deploys every push to `main` (build `npm run build`, deploy
+`npx wrangler deploy`). Each pull request gets a preview at `<branch>.markdown.goreyapps.com`,
+which needs a Cloudflare sign-in; the main site is public.
+
+All documents stay in the browser's local storage: nothing is uploaded.
 
 ## Tech stack
 

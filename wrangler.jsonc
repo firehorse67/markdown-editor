@@ -1,0 +1,17 @@
+// Cloudflare Workers settings: serves the static export in out/ as static files, with no server code.
+// Cloudflare builds it with `npm run build` and deploys it with `npx wrangler deploy`.
+{
+  // Must match the Worker's name in Cloudflare, or every build warns and overrides it.
+  "name": "markdown",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    // /index.html redirects to /; /_not-found serves _not-found.html.
+    "html_handling": "auto-trailing-slash",
+    // Unknown addresses get the app's own 404 page (out/404.html) with a 404 status.
+    "not_found_handling": "404-page",
+  },
+  // Lets Cloudflare build a private preview of each pull request (`wrangler preview`). It can
+  // stay empty: the settings above apply to previews too.
+  "previews": {},
+}

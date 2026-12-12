@@ -11,9 +11,9 @@ const sourceSans = Source_Sans_3({
 export const metadata: Metadata = {
   title: "Markdown Editor",
   description: "Personal markdown editor with live preview, import, and export.",
-  metadataBase: new URL("https://markdown.goreythings.com"),
+  metadataBase: new URL("https://markdown.goreyapps.com"),
   alternates: {
-    canonical: "https://markdown.goreythings.com",
+    canonical: "https://markdown.goreyapps.com",
   },
   robots: {
     index: false,

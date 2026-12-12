@@ -1,11 +1,18 @@
-const CACHE_NAME = "markdown-editor-v2";
+const CACHE_NAME = "markdown-editor-v3";
 const ASSETS_TO_CACHE = [
+  // Not "/index.html": the host redirects it to "/", and a cached redirect can't answer a
+  // navigation.
   "/",
-  "/index.html",
   "/favicon.ico",
   "/site.webmanifest",
   "/apple-touch-icon.png"
 ];
+
+// Only plain same-origin 200s. A redirected response (such as /index.html -> /) must never be
+// cached: browsers refuse to use one to answer a navigation, which would break offline loads.
+function isCacheable(response) {
+  return response && response.status === 200 && response.type === "basic" && !response.redirected;
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -55,7 +62,7 @@ self.addEventListener("fetch", (event) => {
       caches.match(request).then((cachedResponse) => {
         if (cachedResponse) return cachedResponse;
         return fetch(request).then((response) => {
-          if (response && response.status === 200 && response.type === "basic") {
+          if (isCacheable(response)) {
             const responseToCache = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache));
           }
@@ -72,7 +79,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response && response.status === 200 && response.type === "basic") {
+        if (isCacheable(response)) {
           const responseToCache = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache));
         }
