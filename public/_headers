@@ -4,8 +4,10 @@
 # Everything (including Monaco and its worker) is served from this origin. 'unsafe-inline'
 # scripts are still required: Next's static export emits inline bootstrap scripts, and PDF export
 # prints via an inline script. img-src allows https: so markdown can embed external images.
+# On markdown.goreyapps.com, analytics.js loads Google Tag Manager for visit statistics, so scripts
+# and requests may also reach Google Tag Manager and Analytics (no other host).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
