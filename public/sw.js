@@ -1,10 +1,11 @@
-const CACHE_NAME = "markdown-editor-v3";
+const CACHE_NAME = "markdown-editor-v4";
 const ASSETS_TO_CACHE = [
   // Not "/index.html": the host redirects it to "/", and a cached redirect can't answer a
   // navigation.
   "/",
   "/favicon.ico",
   "/site.webmanifest",
+  "/analytics.js",
   "/apple-touch-icon.png"
 ];
 

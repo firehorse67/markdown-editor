@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Source_Sans_3 } from "next/font/google";
 import { Providers } from "@/components/providers/Providers";
 import "./globals.css";
@@ -42,6 +43,8 @@ export default function RootLayout({
         <Providers>
           {children}
         </Providers>
+        {/* Google Tag Manager on markdown.goreyapps.com only; other copies load nothing. */}
+        <Script src="/analytics.js" strategy="afterInteractive" />
       </body>
     </html>
   );
