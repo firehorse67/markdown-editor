@@ -1,8 +1,15 @@
-export async function sanitizeMarkdownHtml(html: string): Promise<string> {
+export async function sanitizeMarkdownHtml(
+  html: string,
+  { linksInNewTab = false }: { linksInNewTab?: boolean } = {}
+): Promise<string> {
   const DOMPurify = (await import("dompurify")).default;
 
   DOMPurify.addHook("afterSanitizeAttributes", (node) => {
-    if (node.tagName === "A" && node.getAttribute("target")) {
+    if (node.tagName !== "A") return;
+    if (linksInNewTab && /^https?:/i.test(node.getAttribute("href") ?? "")) {
+      node.setAttribute("target", "_blank");
+    }
+    if (node.getAttribute("target")) {
       node.setAttribute("rel", "noopener noreferrer");
     }
   });
