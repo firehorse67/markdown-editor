@@ -57,7 +57,7 @@ Cloudflare builds and deploys every push to `main` (build `npm run build`, deplo
 `npx wrangler deploy`). Each pull request gets a preview at `<branch>.markdown.goreyapps.com`,
 which needs a Cloudflare sign-in; the main site is public.
 
-All documents stay in the browser's local storage: nothing is uploaded. The hosted site counts visits with Google Tag Manager (`GTM-T686C64L`, loaded by `public/analytics.js`), which never sees your documents; any other copy loads nothing.
+All documents stay in the browser's local storage: nothing is uploaded. The hosted site counts visits with Google Analytics (through Google Tag Manager, `GTM-T686C64L`, loaded by `public/analytics.js`), which isn't sent your documents, their names or the links you click in them; any other copy loads nothing.
 
 ## Tech stack
 

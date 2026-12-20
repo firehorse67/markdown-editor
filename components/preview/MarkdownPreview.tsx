@@ -26,7 +26,8 @@ export function MarkdownPreview() {
     let cancelled = false;
 
     renderMarkdown(body)
-      .then(sanitizeMarkdownHtml)
+      // In this tab, a link would replace the editor.
+      .then((html) => sanitizeMarkdownHtml(html, { linksInNewTab: true }))
       .then((clean) => {
         if (cancelled) return;
         setSanitizedHtml(clean);
